@@ -276,8 +276,8 @@
                     const p = m.featureProperties;
                     popupContent += `
                         <div class="p-2 hover:bg-slate-50 cursor-pointer text-xs" onclick="zoomToPoint(${m.getLatLng().lat}, ${m.getLatLng().lng}, event)">
-                            <div class="font-bold text-slate-800">${p.nama_stasiun}</div>
-                            <div class="text-[10px] text-amber-600 font-medium mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>I-RDMS: ${p.irdms}</div>
+                            <div class="font-bold text-slate-800">${p.irdms}</div>
+                            <div class="text-[10px] text-amber-600 font-medium mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${p.nama_stasiun}</div>
                         </div>
                     `;
                 });
@@ -429,8 +429,8 @@
             });
 
             filteredFeatures.sort((a, b) => {
-                const nameA = (a.properties.nama_stasiun || '').toLowerCase();
-                const nameB = (b.properties.nama_stasiun || '').toLowerCase();
+                const nameA = (a.properties.irdms || '').toLowerCase();
+                const nameB = (b.properties.irdms || '').toLowerCase();
                 return nameA.localeCompare(nameB, 'id');
             });
 
@@ -464,16 +464,12 @@
                             <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-1">
                                 <i class="fa-solid fa-location-dot mr-1"></i> Potensi I-RDMS
                             </span>
-                            <h4 class="font-bold text-xs text-amber-400 leading-snug">${p.nama_stasiun}</h4>
+                            <h4 class="font-bold text-xs text-amber-400 leading-snug">${p.irdms}</h4>
                         </div>
                         <div class="p-3 text-xs space-y-1.5 text-slate-700">
                             <div class="flex items-start gap-2">
-                                <i class="fa-solid fa-tag text-slate-400 mt-0.5"></i>
-                                <span><b>I-RDMS:</b> ${p.irdms}</span>
-                            </div>
-                            <div class="flex items-start gap-2">
-                                <i class="fa-solid fa-location-crosshairs text-slate-400 mt-0.5"></i>
-                                <span><b>Koordinat:</b> ${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+                                <i class="fa-solid fa-building text-slate-400 mt-0.5"></i>
+                                <span><b>Stasiun:</b> ${p.nama_stasiun}</span>
                             </div>
                         </div>
                     </div>
@@ -498,13 +494,13 @@
                 card.innerHTML = `
                     <div class="flex justify-between items-center mb-1">
                         <span class="text-[10px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-                            I-RDMS: ${p.irdms}
+                            Potensi I-RDMS
                         </span>
                     </div>
-                    <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-amber-600 transition-colors">${p.nama_stasiun}</h3>
-                    <div class="mt-1.5 flex justify-between items-center text-[10px] text-slate-400">
-                        <span><i class="fa-solid fa-location-dot text-amber-500"></i> ${lat.toFixed(4)}, ${lng.toFixed(4)}</span>
-                        <span class="text-amber-600 font-semibold hover:underline">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
+                    <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-amber-600 transition-colors">${p.irdms}</h3>
+                    <div class="mt-1.5 flex justify-between items-center text-[10px] text-slate-500">
+                        <span class="line-clamp-1 pr-2"><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>${p.nama_stasiun}</span>
+                        <span class="text-amber-600 font-semibold hover:underline flex-shrink-0">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
                     </div>
                 `;
 
