@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Peta Potensi Lokasi Pemasangan I-RDMS - BAPETEN</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS & FontAwesome Icons -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        
+        html, body {
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            width: 100vw;
+            margin: 0;
+            padding: 0;
+            overflow: hidden !important;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        html { scroll-behavior: auto !important; }
+
+        #map { 
+            width: 100%; 
+            height: 100%; 
+            z-index: 1; 
+            outline: none !important;
+        }
+
+        svg, path, .leaflet-container, .leaflet-marker-icon, .leaflet-interactive {
+            outline: none !important;
+            box-shadow: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .custom-div-icon { background: none; border: none; }
+        .slim-pin {
+            width: 22px;
+            height: 32px;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            margin: -32px 0 0 -11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4));
+            transition: transform 0.2s ease;
+        }
+        .slim-pin:hover { transform: scale(1.15); }
+        .slim-pin-inner {
+            width: 22px;
+            height: 22px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0891b2; /* Cyan-600 untuk tema I-RDMS */
+        }
+        .slim-pin-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            transform: rotate(45deg);
+        }
+
+        .marker-cluster-custom {
+            background: rgba(15, 23, 42, 0.85) !important;
+            border: 2px solid #06b6d4 !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important;
+        }
+
+        .leaflet-popup-content-wrapper {
+            padding: 0; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+        }
+        .leaflet-popup-content { margin: 0; line-height: 1.5; width: 300px !important; }
+        .leaflet-container a.leaflet-popup-close-button {
+            top: 8px; right: 8px; color: #ffffff;
+            background: rgba(0,0,0,0.4); border-radius: 50%;
+            width: 22px; height: 22px; display: flex;
+            align-items: center; justify-content: center; font-size: 12px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        .north-compass-box {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 6px 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+        }
+
+        .sidebar-smooth {
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 flex flex-col h-full w-full overflow-hidden">
+
+    <div class="flex-1 flex relative overflow-hidden h-full w-full">
+
+        <!-- Sidebar Left -->
+        <aside id="sidebar" class="absolute top-0 left-0 h-full w-96 sm:w-[400px] bg-white z-[1000] shadow-2xl flex flex-col border-r border-slate-200 sidebar-smooth transform -translate-x-full">
+            <div class="w-full flex flex-col h-full">
+                
+                <div class="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50 flex-shrink-0">
+                    <h2 class="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-radiation text-cyan-600"></i> Lokasi Potensi I-RDMS
+                    </h2>
+                    <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-lg hover:bg-slate-200" title="Sembunyikan Panel">
+                        <i class="fa-solid fa-chevron-left text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="p-3 bg-white border-b border-slate-100 flex-shrink-0 space-y-2.5">
+                    <div>
+                        <label class="text-[10px] font-semibold text-slate-500 uppercase mb-1 block">Pencarian Stasiun / Kode I-RDMS</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-input" placeholder="Cari nama stasiun atau I-RDMS..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                        <div class="bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+                            <span class="text-[10px] text-slate-400 font-medium">Total Potensi: </span>
+                            <span id="stat-total-stations" class="text-xs font-bold text-cyan-700">0 Titik</span>
+                        </div>
+                        <span id="stat-showing-count" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">0 Ditampilkan</span>
+                    </div>
+                </div>
+
+                <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex justify-between items-center flex-shrink-0">
+                    <span class="text-xs font-semibold text-slate-600 uppercase">Daftar Stasiun BMKG (A-Z)</span>
+                </div>
+
+                <div id="station-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+                    <div class="p-6 text-center text-slate-400 text-xs">
+                        <i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memuat data dari Supabase...
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Canvas Map -->
+        <main class="w-full h-full relative bg-slate-900 overflow-hidden flex-1">
+            <button id="show-sidebar-btn" onclick="toggleSidebar()" class="absolute top-4 left-4 z-[1000] bg-slate-900/90 text-white px-3.5 py-2.5 rounded-lg shadow-2xl hover:bg-slate-800 transition-all duration-300 flex items-center space-x-2 border border-slate-700 backdrop-blur-sm transform translate-x-0 opacity-100">
+                <i class="fa-solid fa-bars text-cyan-400"></i>
+                <span class="text-xs font-semibold">Tampilkan Panel</span>
+            </button>
+
+            <div id="map" class="w-full h-full"></div>
+        </main>
+    </div>
+    
+    <!-- Leaflet JS & Leaflet MarkerCluster JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <script>
+        // 1. KONFIGURASI SUPABASE
+        const SUPABASE_URL = 'https://kedpmwibkkzvnuhlszeu.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlZHBtd2lia2t6dm51aGxzemV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5Mjc2NDgsImV4cCI6MjEwNzUwMzY0OH0.AMLnYZmWaoFGcNEK6j19-3cdJgCAJYh_W4dsGhc5gRg';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let rawGeoJSONData = null;
+        let map;
+        let clusterGroup;
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+        });
+
+        window.addEventListener('resize', () => {
+            window.scrollTo(0, 0);
+            if (map) map.invalidateSize();
+        });
+
+        window.onload = function() {
+            window.scrollTo(0, 0);
+            initMap();
+            fetchDataFromSupabase();
+            document.getElementById('search-input').addEventListener('input', renderData);
+        };
+
+        function initMap() {
+            const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19, attribution: '© Esri'
+            });
+            const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                maxZoom: 20, attribution: '© Google Maps'
+            });
+            const googleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                maxZoom: 20, attribution: '© Google Maps'
+            });
+            const openStreetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19, attribution: '© OpenStreetMap'
+            });
+
+            map = L.map('map', { 
+                zoomControl: false, 
+                layers: [esriSatellite] 
+            }).setView([-2.5489, 118.0149], 5);
+
+            const mapDiv = document.getElementById('map');
+            if (mapDiv) mapDiv.setAttribute('tabindex', '-1');
+
+            L.control.zoom({ position: 'topright' }).addTo(map);
+
+            clusterGroup = L.markerClusterGroup({
+                showCoverageOnHover: false,
+                zoomToBoundsOnClick: false,
+                iconCreateFunction: function(cluster) {
+                    const count = cluster.getChildCount();
+                    return L.divIcon({
+                        html: `<div><span>${count}</span></div>`,
+                        className: 'marker-cluster-custom',
+                        iconSize: L.point(36, 36)
+                    });
+                }
+            });
+
+            clusterGroup.on('clusterclick', function (a) {
+                if (a.originalEvent) {
+                    a.originalEvent.stopPropagation();
+                    if (a.originalEvent.preventDefault) a.originalEvent.preventDefault();
+                }
+
+                const childMarkers = a.layer.getAllChildMarkers();
+                let popupContent = `
+                    <div class="bg-white">
+                        <div class="bg-slate-900 text-cyan-400 p-2.5 font-bold text-xs border-b border-slate-800 flex justify-between items-center">
+                            <span><i class="fa-solid fa-layer-group mr-1.5"></i>Kelompok Stasiun (${childMarkers.length} Titik)</span>
+                        </div>
+                        <div class="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-slate-100 p-1">
+                `;
+
+                childMarkers.forEach(m => {
+                    const p = m.featureProperties;
+                    popupContent += `
+                        <div class="p-2 hover:bg-slate-50 cursor-pointer text-xs" onclick="zoomToPoint(${m.getLatLng().lat}, ${m.getLatLng().lng}, event)">
+                            <div class="font-bold text-slate-800">${p.nama_stasiun}</div>
+                            <div class="text-[10px] text-cyan-700 font-medium mt-0.5"><i class="fa-solid fa-radiation mr-1"></i>I-RDMS: ${p.irdms}</div>
+                        </div>
+                    `;
+                });
+
+                popupContent += `</div></div>`;
+
+                map.flyTo(a.latlng, map.getZoom(), { duration: 0.8, easeLinearity: 0.25 });
+
+                L.popup({ autoPan: false, offset: [0, -10] })
+                    .setLatLng(a.latlng)
+                    .setContent(popupContent)
+                    .openOn(map);
+            });
+
+            clusterGroup.addTo(map);
+
+            const baseMaps = {
+                "ESRI Satelit": esriSatellite,
+                "Google Hybrid": googleHybrid,
+                "Google Satelit": googleSatellite,
+                "OpenStreetMap": openStreetMap
+            };
+
+            const overlayMaps = {
+                "Titik Potensi I-RDMS": clusterGroup
+            };
+
+            L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
+
+            const northArrowControl = L.control({ position: 'topright' });
+            northArrowControl.onAdd = function() {
+                const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control north-compass-box');
+                div.innerHTML = `
+                    <span style="font-size: 11px; font-weight: 800; color: #06b6d4; margin-bottom: 2px;">N</span>
+                    <svg width="20" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L17 12H12V2Z" fill="#ef4444"/>
+                        <path d="M12 2L7 12H12V2Z" fill="#f87171"/>
+                        <path d="M12 22L17 12H12V22Z" fill="#94a3b8"/>
+                        <path d="M12 22L7 12H12V22Z" fill="#cbd5e1"/>
+                    </svg>
+                `;
+                return div;
+            };
+            northArrowControl.addTo(map);
+
+            const legendControl = L.control({ position: 'bottomright' });
+            legendControl.onAdd = function() {
+                const div = L.DomUtil.create('div', 'bg-slate-900/90 text-white p-2.5 rounded-lg border border-slate-700 shadow-xl text-[11px] backdrop-blur-sm space-y-1.5');
+                div.innerHTML = `
+                    <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Legenda I-RDMS</div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-600 inline-block"></span>
+                        <span>Potensi Lokasi Stasiun</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full border border-cyan-400 bg-slate-900 text-cyan-400 text-[9px] font-bold flex items-center justify-center">N</span>
+                        <span>Agregat / Cluster</span>
+                    </div>
+                `;
+                return div;
+            };
+            legendControl.addTo(map);
+
+            setTimeout(() => { if (map) map.invalidateSize(); }, 300);
+        }
+
+        // 2. AMBIL DATA DARI SUPABASE
+        async function fetchDataFromSupabase() {
+            const listContainer = document.getElementById('station-list');
+            try {
+                const { data, error } = await supabaseClient
+                    .from('potensi_irdms')
+                    .select('*');
+
+                if (error) throw error;
+
+                const features = (data || [])
+                    .filter(row => !isNaN(parseFloat(row.latitude)) && !isNaN(parseFloat(row.longitude)))
+                    .map(row => ({
+                        type: "Feature",
+                        geometry: {
+                            type: "Point",
+                            coordinates: [parseFloat(row.longitude), parseFloat(row.latitude)]
+                        },
+                        properties: {
+                            irdms: row.irdms || '-',
+                            nama_stasiun: row.nama_stasiun || 'Stasiun Tanpa Nama',
+                            latitude: parseFloat(row.latitude),
+                            longitude: parseFloat(row.longitude)
+                        }
+                    }));
+
+                rawGeoJSONData = {
+                    type: "FeatureCollection",
+                    features: features
+                };
+
+                renderData();
+            } catch (err) {
+                console.error("Gagal mengambil data I-RDMS dari Supabase:", err.message);
+                listContainer.innerHTML = `
+                    <div class="p-6 text-center text-red-500 text-xs">
+                        <i class="fa-solid fa-triangle-exclamation text-xl mb-2"></i>
+                        <p class="font-semibold">Gagal memuat data dari Supabase.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Pastikan RLS Policy (SELECT) untuk public sudah aktif.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function zoomToPoint(lat, lng, event) {
+            if (event) {
+                event.stopPropagation();
+                if (event.preventDefault) event.preventDefault();
+            }
+            document.activeElement?.blur();
+            map.closePopup();
+            map.flyTo([lat, lng], 14, { duration: 0.8, easeLinearity: 0.25 });
+        }
+
+        function createSlimMarkerIcon() {
+            const html = `
+                <div class="slim-pin">
+                    <div class="slim-pin-inner">
+                        <div class="slim-pin-dot"></div>
+                    </div>
+                </div>
+            `;
+            return L.divIcon({
+                className: 'custom-div-icon',
+                html: html,
+                iconSize: [22, 32],
+                iconAnchor: [11, 32]
+            });
+        }
+
+        function renderData() {
+            clusterGroup.clearLayers();
+            const listContainer = document.getElementById('station-list');
+            listContainer.innerHTML = '';
+
+            if (!rawGeoJSONData || !rawGeoJSONData.features) return;
+
+            const searchValue = document.getElementById('search-input').value.toLowerCase();
+
+            const filteredFeatures = rawGeoJSONData.features.filter(feature => {
+                const p = feature.properties;
+                return (p.nama_stasiun || '').toLowerCase().includes(searchValue) ||
+                       (p.irdms || '').toLowerCase().includes(searchValue);
+            });
+
+            filteredFeatures.sort((a, b) => {
+                const nameA = (a.properties.nama_stasiun || '').toLowerCase();
+                const nameB = (b.properties.nama_stasiun || '').toLowerCase();
+                return nameA.localeCompare(nameB, 'id');
+            });
+
+            document.getElementById('stat-total-stations').innerText = `${rawGeoJSONData.features.length} Titik`;
+            document.getElementById('stat-showing-count').innerText = `${filteredFeatures.length} Ditampilkan`;
+
+            if (filteredFeatures.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="p-6 text-center text-slate-400">
+                        <i class="fa-solid fa-location-slash text-2xl mb-2"></i>
+                        <p class="text-xs font-medium">Tidak ada stasiun yang cocok.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredFeatures.forEach(feature => {
+                const p = feature.properties;
+                const lat = feature.geometry.coordinates[1];
+                const lng = feature.geometry.coordinates[0];
+
+                const marker = L.marker([lat, lng], {
+                    icon: createSlimMarkerIcon()
+                });
+
+                marker.featureProperties = p;
+
+                const popupContent = `
+                    <div class="bg-white">
+                        <div class="bg-slate-900 text-white p-3 border-b border-slate-800">
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 mb-1">
+                                <i class="fa-solid fa-radiation mr-1"></i> Potensi I-RDMS
+                            </span>
+                            <h4 class="font-bold text-xs text-cyan-400 leading-snug">${p.nama_stasiun}</h4>
+                        </div>
+                        <div class="p-3 text-xs space-y-1.5 text-slate-700">
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-tower-broadcast text-slate-400 mt-0.5"></i>
+                                <span><b>I-RDMS:</b> ${p.irdms}</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-location-crosshairs text-slate-400 mt-0.5"></i>
+                                <span><b>Koordinat:</b> ${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent, { autoPan: false, offset: [0, -10] });
+                
+                marker.on('click', function(e) {
+                    if (e.originalEvent) {
+                        e.originalEvent.stopPropagation();
+                        if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+                    }
+                    document.activeElement?.blur();
+                    window.scrollTo(0, 0);
+                });
+
+                clusterGroup.addLayer(marker);
+
+                const card = document.createElement('div');
+                card.className = 'p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-cyan-600';
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded border bg-cyan-50 text-cyan-800 border-cyan-200">
+                            I-RDMS: ${p.irdms}
+                        </span>
+                    </div>
+                    <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-cyan-600 transition-colors">${p.nama_stasiun}</h3>
+                    <div class="mt-1.5 flex justify-between items-center text-[10px] text-slate-400">
+                        <span><i class="fa-solid fa-location-dot text-cyan-500"></i> ${lat.toFixed(4)}, ${lng.toFixed(4)}</span>
+                        <span class="text-cyan-600 font-semibold hover:underline">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                `;
+
+                card.onclick = (e) => {
+                    if (e) {
+                        e.stopPropagation();
+                        if (e.preventDefault) e.preventDefault();
+                    }
+                    document.activeElement?.blur();
+                    if (!map.hasLayer(clusterGroup)) map.addLayer(clusterGroup);
+                    map.flyTo([lat, lng], 14, { duration: 0.8, easeLinearity: 0.25 });
+                    setTimeout(() => {
+                        marker.openPopup();
+                        window.scrollTo(0, 0);
+                    }, 400);
+                };
+
+                listContainer.appendChild(card);
+            });
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const showBtn = document.getElementById('show-sidebar-btn');
+            const isHidden = sidebar.classList.contains('-translate-x-full');
+
+            if (isHidden) {
+                sidebar.classList.remove('-translate-x-full');
+                showBtn.classList.add('-translate-x-12', 'opacity-0', 'pointer-events-none');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                showBtn.classList.remove('-translate-x-12', 'opacity-0', 'pointer-events-none');
+            }
+
+            let start = null;
+            function animateMapResize(timestamp) {
+                if (!start) start = timestamp;
+                if (map) map.invalidateSize();
+                if (timestamp - start < 500) window.requestAnimationFrame(animateMapResize);
+            }
+            window.requestAnimationFrame(animateMapResize);
+        }
+    </script>
+</body>
+</html>
