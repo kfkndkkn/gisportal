@@ -75,7 +75,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: #0891b2; /* Cyan-600 untuk tema I-RDMS */
+            background-color: #f59e0b;
         }
         .slim-pin-dot {
             width: 8px;
@@ -87,7 +87,7 @@
 
         .marker-cluster-custom {
             background: rgba(15, 23, 42, 0.85) !important;
-            border: 2px solid #06b6d4 !important;
+            border: 2px solid #f59e0b !important;
             color: #ffffff !important;
             font-weight: 700 !important;
             font-size: 12px !important;
@@ -102,7 +102,7 @@
             padding: 0; border-radius: 12px; overflow: hidden;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
         }
-        .leaflet-popup-content { margin: 0; line-height: 1.5; width: 300px !important; }
+        .leaflet-popup-content { margin: 0; line-height: 1.5; width: 320px !important; }
         .leaflet-container a.leaflet-popup-close-button {
             top: 8px; right: 8px; color: #ffffff;
             background: rgba(0,0,0,0.4); border-radius: 50%;
@@ -138,33 +138,33 @@
     <div class="flex-1 flex relative overflow-hidden h-full w-full">
 
         <!-- Sidebar Left -->
-        <aside id="sidebar" class="absolute top-0 left-0 h-full w-96 sm:w-[400px] bg-white z-[1000] shadow-2xl flex flex-col border-r border-slate-200 sidebar-smooth transform -translate-x-full">
+        <aside id="sidebar" class="absolute top-0 left-0 h-full w-96 sm:w-[420px] bg-white z-[1000] shadow-2xl flex flex-col border-r border-slate-200 sidebar-smooth transform -translate-x-full">
             <div class="w-full flex flex-col h-full">
                 
                 <div class="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50 flex-shrink-0">
                     <h2 class="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-radiation text-cyan-600"></i> Lokasi Potensi I-RDMS
+                        <i class="fa-solid fa-filter text-amber-500"></i> Filter & Pencarian
                     </h2>
                     <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-lg hover:bg-slate-200" title="Sembunyikan Panel">
                         <i class="fa-solid fa-chevron-left text-lg"></i>
                     </button>
                 </div>
 
-                <div class="p-3 bg-white border-b border-slate-100 flex-shrink-0 space-y-2.5">
+                <div class="p-2.5 bg-white border-b border-slate-100 flex-shrink-0 space-y-2">
                     <div>
-                        <label class="text-[10px] font-semibold text-slate-500 uppercase mb-1 block">Pencarian Stasiun / Kode I-RDMS</label>
+                        <label class="text-[10px] font-semibold text-slate-500 uppercase mb-0.5 block">Kata Kunci</label>
                         <div class="relative">
                             <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
-                            <input type="text" id="search-input" placeholder="Cari nama stasiun atau I-RDMS..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all">
+                            <input type="text" id="search-input" placeholder="Cari nama stasiun / kode I-RDMS..." class="w-full pl-7 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all">
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between pt-1 border-t border-slate-100">
-                        <div class="bg-slate-50 px-2.5 py-1 rounded border border-slate-200">
+                    <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
+                        <div class="bg-slate-50 px-2 py-1 rounded border border-slate-200 text-center">
                             <span class="text-[10px] text-slate-400 font-medium">Total Potensi: </span>
-                            <span id="stat-total-stations" class="text-xs font-bold text-cyan-700">0 Titik</span>
+                            <span id="stat-total-stations" class="text-xs font-bold text-amber-600">0</span>
                         </div>
-                        <span id="stat-showing-count" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">0 Ditampilkan</span>
+                        <span id="stat-showing-count" class="text-[11px] font-medium text-slate-500 bg-slate-200 px-2 py-0.5 rounded-full">0 Titik</span>
                     </div>
                 </div>
 
@@ -174,7 +174,7 @@
 
                 <div id="station-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
                     <div class="p-6 text-center text-slate-400 text-xs">
-                        <i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Memuat data dari Supabase...
+                        <i class="fa-solid fa-spinner fa-spin mr-1.5 text-amber-500"></i> Memuat data dari Supabase...
                     </div>
                 </div>
             </div>
@@ -183,7 +183,7 @@
         <!-- Canvas Map -->
         <main class="w-full h-full relative bg-slate-900 overflow-hidden flex-1">
             <button id="show-sidebar-btn" onclick="toggleSidebar()" class="absolute top-4 left-4 z-[1000] bg-slate-900/90 text-white px-3.5 py-2.5 rounded-lg shadow-2xl hover:bg-slate-800 transition-all duration-300 flex items-center space-x-2 border border-slate-700 backdrop-blur-sm transform translate-x-0 opacity-100">
-                <i class="fa-solid fa-bars text-cyan-400"></i>
+                <i class="fa-solid fa-bars text-amber-500"></i>
                 <span class="text-xs font-semibold">Tampilkan Panel</span>
             </button>
 
@@ -196,7 +196,6 @@
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
     <script>
-        // 1. KONFIGURASI SUPABASE
         const SUPABASE_URL = 'https://kedpmwibkkzvnuhlszeu.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlZHBtd2lia2t6dm51aGxzemV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5Mjc2NDgsImV4cCI6MjEwNzUwMzY0OH0.AMLnYZmWaoFGcNEK6j19-3cdJgCAJYh_W4dsGhc5gRg';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -267,8 +266,8 @@
                 const childMarkers = a.layer.getAllChildMarkers();
                 let popupContent = `
                     <div class="bg-white">
-                        <div class="bg-slate-900 text-cyan-400 p-2.5 font-bold text-xs border-b border-slate-800 flex justify-between items-center">
-                            <span><i class="fa-solid fa-layer-group mr-1.5"></i>Kelompok Stasiun (${childMarkers.length} Titik)</span>
+                        <div class="bg-slate-900 text-amber-400 p-2.5 font-bold text-xs border-b border-slate-800 flex justify-between items-center">
+                            <span><i class="fa-solid fa-layer-group mr-1.5"></i>Kelompok Lokasi (${childMarkers.length} Titik)</span>
                         </div>
                         <div class="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-slate-100 p-1">
                 `;
@@ -278,7 +277,7 @@
                     popupContent += `
                         <div class="p-2 hover:bg-slate-50 cursor-pointer text-xs" onclick="zoomToPoint(${m.getLatLng().lat}, ${m.getLatLng().lng}, event)">
                             <div class="font-bold text-slate-800">${p.nama_stasiun}</div>
-                            <div class="text-[10px] text-cyan-700 font-medium mt-0.5"><i class="fa-solid fa-radiation mr-1"></i>I-RDMS: ${p.irdms}</div>
+                            <div class="text-[10px] text-amber-600 font-medium mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>I-RDMS: ${p.irdms}</div>
                         </div>
                     `;
                 });
@@ -303,7 +302,7 @@
             };
 
             const overlayMaps = {
-                "Titik Potensi I-RDMS": clusterGroup
+                "Titik Lokasi I-RDMS": clusterGroup
             };
 
             L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
@@ -312,7 +311,7 @@
             northArrowControl.onAdd = function() {
                 const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control north-compass-box');
                 div.innerHTML = `
-                    <span style="font-size: 11px; font-weight: 800; color: #06b6d4; margin-bottom: 2px;">N</span>
+                    <span style="font-size: 11px; font-weight: 800; color: #f59e0b; margin-bottom: 2px;">N</span>
                     <svg width="20" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M12 2L17 12H12V2Z" fill="#ef4444"/>
                         <path d="M12 2L7 12H12V2Z" fill="#f87171"/>
@@ -328,13 +327,13 @@
             legendControl.onAdd = function() {
                 const div = L.DomUtil.create('div', 'bg-slate-900/90 text-white p-2.5 rounded-lg border border-slate-700 shadow-xl text-[11px] backdrop-blur-sm space-y-1.5');
                 div.innerHTML = `
-                    <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Legenda I-RDMS</div>
+                    <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Titik Lokasi I-RDMS</div>
                     <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-600 inline-block"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
                         <span>Potensi Lokasi Stasiun</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-3.5 h-3.5 rounded-full border border-cyan-400 bg-slate-900 text-cyan-400 text-[9px] font-bold flex items-center justify-center">N</span>
+                        <span class="w-3.5 h-3.5 rounded-full border border-amber-400 bg-slate-900 text-amber-400 text-[9px] font-bold flex items-center justify-center">N</span>
                         <span>Agregat / Cluster</span>
                     </div>
                 `;
@@ -345,7 +344,6 @@
             setTimeout(() => { if (map) map.invalidateSize(); }, 300);
         }
 
-        // 2. AMBIL DATA DARI SUPABASE
         async function fetchDataFromSupabase() {
             const listContainer = document.getElementById('station-list');
             try {
@@ -436,8 +434,8 @@
                 return nameA.localeCompare(nameB, 'id');
             });
 
-            document.getElementById('stat-total-stations').innerText = `${rawGeoJSONData.features.length} Titik`;
-            document.getElementById('stat-showing-count').innerText = `${filteredFeatures.length} Ditampilkan`;
+            document.getElementById('stat-total-stations').innerText = rawGeoJSONData.features.length;
+            document.getElementById('stat-showing-count').innerText = `${filteredFeatures.length} Titik`;
 
             if (filteredFeatures.length === 0) {
                 listContainer.innerHTML = `
@@ -463,14 +461,14 @@
                 const popupContent = `
                     <div class="bg-white">
                         <div class="bg-slate-900 text-white p-3 border-b border-slate-800">
-                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 mb-1">
-                                <i class="fa-solid fa-radiation mr-1"></i> Potensi I-RDMS
+                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-1">
+                                <i class="fa-solid fa-location-dot mr-1"></i> Potensi I-RDMS
                             </span>
-                            <h4 class="font-bold text-xs text-cyan-400 leading-snug">${p.nama_stasiun}</h4>
+                            <h4 class="font-bold text-xs text-amber-400 leading-snug">${p.nama_stasiun}</h4>
                         </div>
                         <div class="p-3 text-xs space-y-1.5 text-slate-700">
                             <div class="flex items-start gap-2">
-                                <i class="fa-solid fa-tower-broadcast text-slate-400 mt-0.5"></i>
+                                <i class="fa-solid fa-tag text-slate-400 mt-0.5"></i>
                                 <span><b>I-RDMS:</b> ${p.irdms}</span>
                             </div>
                             <div class="flex items-start gap-2">
@@ -495,18 +493,18 @@
                 clusterGroup.addLayer(marker);
 
                 const card = document.createElement('div');
-                card.className = 'p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-cyan-600';
+                card.className = 'p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-amber-500';
 
                 card.innerHTML = `
                     <div class="flex justify-between items-center mb-1">
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded border bg-cyan-50 text-cyan-800 border-cyan-200">
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
                             I-RDMS: ${p.irdms}
                         </span>
                     </div>
-                    <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-cyan-600 transition-colors">${p.nama_stasiun}</h3>
+                    <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-amber-600 transition-colors">${p.nama_stasiun}</h3>
                     <div class="mt-1.5 flex justify-between items-center text-[10px] text-slate-400">
-                        <span><i class="fa-solid fa-location-dot text-cyan-500"></i> ${lat.toFixed(4)}, ${lng.toFixed(4)}</span>
-                        <span class="text-cyan-600 font-semibold hover:underline">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
+                        <span><i class="fa-solid fa-location-dot text-amber-500"></i> ${lat.toFixed(4)}, ${lng.toFixed(4)}</span>
+                        <span class="text-amber-600 font-semibold hover:underline">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
                     </div>
                 `;
 
