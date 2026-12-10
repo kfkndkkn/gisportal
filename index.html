@@ -148,7 +148,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-700/60">
                     <div>
                         <p class="text-xs text-slate-400">Stasiun I-RDMS Active</p>
-                        <p class="text-xl font-bold text-emerald-400">42 Titik</p>
+                        <p id="hero-stat-irdms" class="text-xl font-bold text-emerald-400">... Titik</p>
                     </div>
                     <div>
                         <p class="text-xs text-slate-400">Kegiatan Bimtek</p>
@@ -279,7 +279,7 @@
                     <div class="absolute inset-0 gradient-overlay"></div>
                     <div class="absolute top-3 left-3 flex gap-2">
                         <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-cyan-600 text-white shadow-sm">Radiation Network</span>
-                        <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-500/90 text-white backdrop-blur-sm">42 Titik Sensor</span>
+                        <span id="badge-irdms" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-500/90 text-white backdrop-blur-sm">... Titik Sensor</span>
                     </div>
                     <div class="absolute bottom-3 left-4 right-4">
                         <h4 class="text-white font-bold text-lg leading-tight drop-shadow-md group-hover:text-amber-300 transition-colors">
@@ -525,7 +525,7 @@
 
         var currentRoomKey = 'bimtek';
 
-        // 2. LOGIC UPDATE OTOMATIS STATISTIK BADGE DARI FILE DATA PETA
+        // 2. LOGIC UPDATE OTOMATIS STATISTIK BADGE DARI FILE DATA PETA & SUPABASE
         function loadDynamicBadges() {
             // A. Update Badge & Hero Stat Peta Pelatihan Uji Coba (dari koroplet_latihan_nuklir.geojson)
             fetch('./koroplet_latihan_nuklir.geojson?v=' + Date.now())
@@ -596,6 +596,21 @@
                     }
                 })
                 .catch(err => console.warn('Info badge bimtek:', err.message));
+
+            // C. Update Badge & Hero Stat Peta Potensi I-RDMS langsung dari Supabase
+            supabaseClient
+                .from('potensi_irdms')
+                .select('*', { count: 'exact', head: true })
+                .then(({ count, error }) => {
+                    if (error) throw error;
+                    if (count !== null) {
+                        const badgeIrdms = document.getElementById('badge-irdms');
+                        const heroIrdms = document.getElementById('hero-stat-irdms');
+                        if (badgeIrdms) badgeIrdms.innerText = `${count} Titik Sensor`;
+                        if (heroIrdms) heroIrdms.innerText = `${count} Titik`;
+                    }
+                })
+                .catch(err => console.warn('Info badge I-RDMS:', err.message));
         }
 
         // 3. LOGIC SUPABASE AUTHENTICATION
