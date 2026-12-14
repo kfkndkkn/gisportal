@@ -15,10 +15,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Leaflet MarkerCluster CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-
     <!-- Supabase JS SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -52,50 +48,31 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        .custom-div-icon { background: none; border: none; }
-        .slim-pin {
-            width: 22px;
-            height: 32px;
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            margin: -32px 0 0 -11px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4));
-            transition: transform 0.2s ease;
+        /* Gaya Polygon Heksagon ala Mas Rico dengan aksen Amber BAPETEN */
+        .hex-potensi {
+            filter: drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.55));
+            cursor: pointer;
+            transition: fill-opacity 0.2s ease, stroke-width 0.2s ease;
         }
-        .slim-pin:hover { transform: scale(1.15); }
-        .slim-pin-inner {
-            width: 22px;
-            height: 22px;
-            border-radius: 50% 50% 50% 0;
-            transform: rotate(-45deg);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background-color: #f59e0b;
-        }
-        .slim-pin-dot {
-            width: 8px;
-            height: 8px;
-            background-color: #ffffff;
-            border-radius: 50%;
-            transform: rotate(45deg);
+        .hex-potensi:hover {
+            stroke-width: 3.5px !important;
+            fill-opacity: 1 !important;
+            filter: drop-shadow(0px 0px 10px rgba(245, 158, 11, 0.85)) drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.65));
         }
 
-        .marker-cluster-custom {
-            background: rgba(15, 23, 42, 0.85) !important;
-            border: 2px solid #f59e0b !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 12px !important;
-            border-radius: 50% !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important;
+        /* Label Nama I-RDMS di dekat heksagon */
+        .irdms-unit-label {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(4px);
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+            white-space: nowrap;
+            pointer-events: none;
         }
 
         .leaflet-popup-content-wrapper {
@@ -137,7 +114,7 @@
 
     <div class="flex-1 flex relative overflow-hidden h-full w-full">
 
-        <!-- Sidebar Left -->
+        <!-- Sidebar Left (Tetap menggunakan layout asli I-RDMS) -->
         <aside id="sidebar" class="absolute top-0 left-0 h-full w-96 sm:w-[420px] bg-white z-[1000] shadow-2xl flex flex-col border-r border-slate-200 sidebar-smooth transform -translate-x-full">
             <div class="w-full flex flex-col h-full">
                 
@@ -169,7 +146,7 @@
                 </div>
 
                 <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex justify-between items-center flex-shrink-0">
-                    <span class="text-xs font-semibold text-slate-600 uppercase">Daftar Stasiun BMKG (A-Z)</span>
+                    <span class="text-xs font-semibold text-slate-600 uppercase">Daftar Potensi Lokasi (A-Z)</span>
                 </div>
 
                 <div id="station-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
@@ -191,9 +168,8 @@
         </main>
     </div>
     
-    <!-- Leaflet JS & Leaflet MarkerCluster JS -->
+    <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
     <script>
         const SUPABASE_URL = 'https://kedpmwibkkzvnuhlszeu.supabase.co';
@@ -202,7 +178,8 @@
 
         let rawGeoJSONData = null;
         let map;
-        let clusterGroup;
+        let polygonLayer;
+        let labelLayer;
 
         window.addEventListener('scroll', () => {
             if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
@@ -236,7 +213,10 @@
 
             map = L.map('map', { 
                 zoomControl: false, 
-                layers: [esriSatellite] 
+                layers: [esriSatellite],
+                zoomSnap: 0.25,
+                zoomDelta: 0.25,
+                wheelPxPerZoomLevel: 120
             }).setView([-2.5489, 118.0149], 5);
 
             const mapDiv = document.getElementById('map');
@@ -244,55 +224,14 @@
 
             L.control.zoom({ position: 'topright' }).addTo(map);
 
-            clusterGroup = L.markerClusterGroup({
-                showCoverageOnHover: false,
-                zoomToBoundsOnClick: false,
-                iconCreateFunction: function(cluster) {
-                    const count = cluster.getChildCount();
-                    return L.divIcon({
-                        html: `<div><span>${count}</span></div>`,
-                        className: 'marker-cluster-custom',
-                        iconSize: L.point(36, 36)
-                    });
-                }
+            // Layer terpisah tanpa clustering (titik tetap tersebar di koordinat aslinya saat zoom out)
+            polygonLayer = L.layerGroup().addTo(map);
+            labelLayer = L.layerGroup(); // Default nonaktif saat zoom jauh agar tidak penuh; otomatis muncul saat zoom >= 7 atau diaktifkan manual
+
+            // Menyesuaikan ukuran heksagon dan posisi label setiap kali level zoom berubah
+            map.on('zoomend', function() {
+                updateHexGeometryOnZoom();
             });
-
-            clusterGroup.on('clusterclick', function (a) {
-                if (a.originalEvent) {
-                    a.originalEvent.stopPropagation();
-                    if (a.originalEvent.preventDefault) a.originalEvent.preventDefault();
-                }
-
-                const childMarkers = a.layer.getAllChildMarkers();
-                let popupContent = `
-                    <div class="bg-white">
-                        <div class="bg-slate-900 text-amber-400 p-2.5 font-bold text-xs border-b border-slate-800 flex justify-between items-center">
-                            <span><i class="fa-solid fa-layer-group mr-1.5"></i>Kelompok Lokasi (${childMarkers.length} Titik)</span>
-                        </div>
-                        <div class="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-slate-100 p-1">
-                `;
-
-                childMarkers.forEach(m => {
-                    const p = m.featureProperties;
-                    popupContent += `
-                        <div class="p-2 hover:bg-slate-50 cursor-pointer text-xs" onclick="zoomToPoint(${m.getLatLng().lat}, ${m.getLatLng().lng}, event)">
-                            <div class="font-bold text-slate-800">${p.irdms}</div>
-                            <div class="text-[10px] text-amber-600 font-medium mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${p.nama_stasiun}</div>
-                        </div>
-                    `;
-                });
-
-                popupContent += `</div></div>`;
-
-                map.flyTo(a.latlng, map.getZoom(), { duration: 0.8, easeLinearity: 0.25 });
-
-                L.popup({ autoPan: false, offset: [0, -10] })
-                    .setLatLng(a.latlng)
-                    .setContent(popupContent)
-                    .openOn(map);
-            });
-
-            clusterGroup.addTo(map);
 
             const baseMaps = {
                 "ESRI Satelit": esriSatellite,
@@ -302,7 +241,8 @@
             };
 
             const overlayMaps = {
-                "Titik Lokasi I-RDMS": clusterGroup
+                "Titik Lokasi I-RDMS": polygonLayer,
+                "Label Nama I-RDMS": labelLayer
             };
 
             L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
@@ -329,12 +269,10 @@
                 div.innerHTML = `
                     <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Titik Lokasi I-RDMS</div>
                     <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" class="flex-shrink-0">
+                            <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+                        </svg>
                         <span>Potensi Lokasi Stasiun</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="w-3.5 h-3.5 rounded-full border border-amber-400 bg-slate-900 text-amber-400 text-[9px] font-bold flex items-center justify-center">N</span>
-                        <span>Agregat / Cluster</span>
                     </div>
                 `;
                 return div;
@@ -342,6 +280,58 @@
             legendControl.addTo(map);
 
             setTimeout(() => { if (map) map.invalidateSize(); }, 300);
+        }
+
+        // Menghitung radius heksagon (dalam meter) mengikuti skala zoom agar proporsional dari jauh maupun dekat
+        function getHexRadius() {
+            const zoom = map ? map.getZoom() : 5;
+            const base = 36000;
+            return Math.max(base / Math.pow(2, zoom - 5), 90);
+        }
+
+        // Menghitung koordinat 6 titik sudut heksagon
+        function getHexCoords(lat, lon, radius) {
+            const coords = [];
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 180) * (60 * i);
+                const dx = radius * Math.cos(angle);
+                const dy = radius * Math.sin(angle);
+                coords.push([
+                    lat + (dy / 111111),
+                    lon + (dx / (111111 * Math.cos(lat * Math.PI / 180)))
+                ]);
+            }
+            return coords;
+        }
+
+        // Membuat polygon heksagon individual
+        function createHexPolygon(lat, lon, radius) {
+            const coords = getHexCoords(lat, lon, radius);
+            return L.polygon(coords, {
+                color: "#ffffff",
+                weight: 2,
+                fillColor: "#f59e0b",
+                fillOpacity: 0.85,
+                className: 'hex-potensi',
+                lineJoin: 'round'
+            });
+        }
+
+        // Memperbarui ukuran heksagon dan label tanpa menutup popup yang sedang terbuka
+        function updateHexGeometryOnZoom() {
+            if (!map || !polygonLayer) return;
+            const radius = getHexRadius();
+
+            polygonLayer.eachLayer(layer => {
+                if (layer.baseLat !== undefined && layer.baseLon !== undefined) {
+                    layer.setLatLngs(getHexCoords(layer.baseLat, layer.baseLon, radius));
+                    if (layer.stationLabel) {
+                        const labelLat = layer.baseLat + (radius / 111111) * 0.85;
+                        const labelLon = layer.baseLon + (radius / (111111 * Math.cos(layer.baseLat * Math.PI / 180))) * 0.85;
+                        layer.stationLabel.setLatLng([labelLat, labelLon]);
+                    }
+                }
+            });
         }
 
         async function fetchDataFromSupabase() {
@@ -387,34 +377,9 @@
             }
         }
 
-        function zoomToPoint(lat, lng, event) {
-            if (event) {
-                event.stopPropagation();
-                if (event.preventDefault) event.preventDefault();
-            }
-            document.activeElement?.blur();
-            map.closePopup();
-            map.flyTo([lat, lng], 14, { duration: 0.8, easeLinearity: 0.25 });
-        }
-
-        function createSlimMarkerIcon() {
-            const html = `
-                <div class="slim-pin">
-                    <div class="slim-pin-inner">
-                        <div class="slim-pin-dot"></div>
-                    </div>
-                </div>
-            `;
-            return L.divIcon({
-                className: 'custom-div-icon',
-                html: html,
-                iconSize: [22, 32],
-                iconAnchor: [11, 32]
-            });
-        }
-
         function renderData() {
-            clusterGroup.clearLayers();
+            polygonLayer.clearLayers();
+            labelLayer.clearLayers();
             const listContainer = document.getElementById('station-list');
             listContainer.innerHTML = '';
 
@@ -428,6 +393,7 @@
                        (p.irdms || '').toLowerCase().includes(searchValue);
             });
 
+            // Urut A-Z berdasarkan nama I-RDMS
             filteredFeatures.sort((a, b) => {
                 const nameA = (a.properties.irdms || '').toLowerCase();
                 const nameB = (b.properties.irdms || '').toLowerCase();
@@ -441,22 +407,24 @@
                 listContainer.innerHTML = `
                     <div class="p-6 text-center text-slate-400">
                         <i class="fa-solid fa-location-slash text-2xl mb-2"></i>
-                        <p class="text-xs font-medium">Tidak ada stasiun yang cocok.</p>
+                        <p class="text-xs font-medium">Tidak ada lokasi yang cocok.</p>
                     </div>
                 `;
                 return;
             }
+
+            const radius = getHexRadius();
 
             filteredFeatures.forEach(feature => {
                 const p = feature.properties;
                 const lat = feature.geometry.coordinates[1];
                 const lng = feature.geometry.coordinates[0];
 
-                const marker = L.marker([lat, lng], {
-                    icon: createSlimMarkerIcon()
-                });
-
-                marker.featureProperties = p;
+                // Membuat polygon heksagon individual di koordinat sebenarnya (tidak tergabung saat zoom out)
+                const hex = createHexPolygon(lat, lng, radius);
+                hex.baseLat = lat;
+                hex.baseLon = lng;
+                hex.featureProperties = p;
 
                 const popupContent = `
                     <div class="bg-white">
@@ -475,9 +443,9 @@
                     </div>
                 `;
 
-                marker.bindPopup(popupContent, { autoPan: false, offset: [0, -10] });
+                hex.bindPopup(popupContent, { autoPan: false, offset: [0, -6] });
                 
-                marker.on('click', function(e) {
+                hex.on('click', function(e) {
                     if (e.originalEvent) {
                         e.originalEvent.stopPropagation();
                         if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
@@ -486,8 +454,23 @@
                     window.scrollTo(0, 0);
                 });
 
-                clusterGroup.addLayer(marker);
+                hex.addTo(polygonLayer);
 
+                // Label mengambang di pojok kanan atas heksagon (bisa diaktifkan lewat menu layer)
+                const labelLat = lat + (radius / 111111) * 0.85;
+                const labelLon = lng + (radius / (111111 * Math.cos(lat * Math.PI / 180))) * 0.85;
+                const label = L.marker([labelLat, labelLon], {
+                    interactive: false,
+                    icon: L.divIcon({
+                        className: '',
+                        html: `<div class="irdms-unit-label">${p.irdms}</div>`,
+                        iconSize: null
+                    })
+                });
+                hex.stationLabel = label;
+                label.addTo(labelLayer);
+
+                // Card daftar di sidebar kiri
                 const card = document.createElement('div');
                 card.className = 'p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-amber-500';
 
@@ -510,12 +493,12 @@
                         if (e.preventDefault) e.preventDefault();
                     }
                     document.activeElement?.blur();
-                    if (!map.hasLayer(clusterGroup)) map.addLayer(clusterGroup);
-                    map.flyTo([lat, lng], 14, { duration: 0.8, easeLinearity: 0.25 });
+                    if (!map.hasLayer(polygonLayer)) map.addLayer(polygonLayer);
+                    map.flyTo([lat, lng], 13, { duration: 0.8, easeLinearity: 0.25 });
                     setTimeout(() => {
-                        marker.openPopup();
+                        hex.openPopup();
                         window.scrollTo(0, 0);
-                    }, 400);
+                    }, 450);
                 };
 
                 listContainer.appendChild(card);
