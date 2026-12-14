@@ -217,7 +217,15 @@
                 zoomSnap: 0.25,
                 zoomDelta: 0.25,
                 wheelPxPerZoomLevel: 120
-            map.fitBounds([[-11, 94], [6, 141]]);
+            }).setView([-2.5489, 118.0149], 5);
+
+            // Pastikan ukuran iframe terbaca dulu baru fitBounds ke seluruh Indonesia seperti peta Mas Rico
+            setTimeout(() => {
+                if (map) {
+                    map.invalidateSize();
+                    map.fitBounds([[-11, 94], [6, 141]]);
+                }
+            }, 150);
 
             const mapDiv = document.getElementById('map');
             if (mapDiv) mapDiv.setAttribute('tabindex', '-1');
@@ -226,7 +234,7 @@
 
             // Layer terpisah tanpa clustering (titik tetap tersebar di koordinat aslinya saat zoom out)
             polygonLayer = L.layerGroup().addTo(map);
-            labelLayer = L.layerGroup(); // Default nonaktif saat zoom jauh agar tidak penuh; otomatis muncul saat zoom >= 7 atau diaktifkan manual
+            labelLayer = L.layerGroup();
 
             // Menyesuaikan ukuran heksagon dan posisi label setiap kali level zoom berubah
             map.on('zoomend', function() {
@@ -278,8 +286,6 @@
                 return div;
             };
             legendControl.addTo(map);
-
-            setTimeout(() => { if (map) map.invalidateSize(); }, 300);
         }
 
         // Menghitung radius heksagon (dalam meter) mengikuti skala zoom agar proporsional dari jauh maupun dekat
