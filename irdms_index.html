@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Peta Potensi Lokasi Pemasangan I-RDMS - BAPETEN</title>
+    <title>Peta Sebaran Lokasi I-RDMS - BAPETEN</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -48,7 +48,7 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Gaya Polygon Heksagon ala Mas Rico dengan aksen Amber BAPETEN */
+        /* Gaya Polygon Heksagon dengan aksen Amber BAPETEN */
         .hex-potensi {
             filter: drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.55));
             cursor: pointer;
@@ -132,7 +132,7 @@
                         <label class="text-[10px] font-semibold text-slate-500 uppercase mb-0.5 block">Kata Kunci</label>
                         <div class="relative flex items-center">
                             <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-slate-400 text-xs pointer-events-none"></i>
-                            <input type="text" id="search-input" placeholder="Cari nama stasiun / kode I-RDMS / alamat..." class="w-full pl-7 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all">
+                            <input type="text" id="search-input" placeholder="Cari nama stasiun / kode I-RDMS..." class="w-full pl-7 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all">
                             <button type="button" id="clear-search-btn" onclick="clearSearchInput()" title="Hapus pencarian" class="hidden absolute right-2 text-slate-400 hover:text-slate-700 w-4 h-4 rounded-full hover:bg-slate-200 flex items-center justify-center transition-colors">
                                 <i class="fa-solid fa-xmark text-xs"></i>
                             </button>
@@ -141,7 +141,7 @@
 
                     <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
                         <div class="bg-slate-50 px-2 py-1 rounded border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-400 font-medium">Total Potensi: </span>
+                            <span class="text-[10px] text-slate-400 font-medium">Total Lokasi: </span>
                             <span id="stat-total-stations" class="text-xs font-bold text-amber-600">0</span>
                         </div>
                         <span id="stat-showing-count" class="text-[11px] font-medium text-slate-500 bg-slate-200 px-2 py-0.5 rounded-full">0 Titik</span>
@@ -149,7 +149,7 @@
                 </div>
 
                 <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex justify-between items-center flex-shrink-0">
-                    <span class="text-xs font-semibold text-slate-600 uppercase">Daftar Potensi Lokasi (A-Z)</span>
+                    <span class="text-xs font-semibold text-slate-600 uppercase">Daftar Sebaran Lokasi I-RDMS (A-Z)</span>
                 </div>
 
                 <div id="station-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
@@ -298,12 +298,12 @@
             legendControl.onAdd = function() {
                 const div = L.DomUtil.create('div', 'bg-slate-900/90 text-white p-2.5 rounded-lg border border-slate-700 shadow-xl text-[11px] backdrop-blur-sm space-y-1.5');
                 div.innerHTML = `
-                    <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Titik Lokasi I-RDMS</div>
+                    <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Peta Sebaran Lokasi I-RDMS</div>
                     <div class="flex items-center gap-2">
                         <svg width="14" height="14" viewBox="0 0 24 24" class="flex-shrink-0">
                             <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
                         </svg>
-                        <span>Potensi Lokasi Stasiun</span>
+                        <span>Titik Lokasi I-RDMS</span>
                     </div>
                 `;
                 return div;
@@ -383,7 +383,7 @@
                         properties: {
                             irdms: row.irdms || '-',
                             nama_stasiun: row.nama_stasiun || 'Stasiun Tanpa Nama',
-                            alamat: row.alamat || '-',
+                            alamat: row.alamat || row.Alamat || '-',
                             latitude: parseFloat(row.latitude),
                             longitude: parseFloat(row.longitude)
                         }
@@ -450,8 +450,9 @@
                 const p = feature.properties;
                 const lat = feature.geometry.coordinates[1];
                 const lng = feature.geometry.coordinates[0];
+                const formattedCoords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
-                // Membuat polygon heksagon individual di koordinat sebenarnya (tidak tergabung saat zoom out)
+                // Membuat polygon heksagon individual di koordinat sebenarnya
                 const hex = createHexPolygon(lat, lng, radius);
                 hex.baseLat = lat;
                 hex.baseLon = lng;
@@ -461,7 +462,7 @@
                     <div class="bg-white">
                         <div class="bg-slate-900 text-white p-3 border-b border-slate-800">
                             <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-1">
-                                <i class="fa-solid fa-location-dot mr-1"></i> Potensi I-RDMS
+                                <i class="fa-solid fa-location-dot mr-1"></i> Sebaran Lokasi I-RDMS
                             </span>
                             <h4 class="font-bold text-xs text-amber-400 leading-snug">${p.irdms}</h4>
                         </div>
@@ -473,6 +474,10 @@
                             <div class="flex items-start gap-2">
                                 <i class="fa-solid fa-map-location-dot text-slate-400 mt-0.5"></i>
                                 <span><b>Alamat:</b> ${p.alamat}</span>
+                            </div>
+                            <div class="flex items-start gap-2 pt-1 border-t border-slate-100">
+                                <i class="fa-solid fa-crosshairs text-amber-500 mt-0.5"></i>
+                                <span><b>Koordinat:</b> <span class="font-mono text-[11px] text-slate-600">${formattedCoords}</span></span>
                             </div>
                         </div>
                     </div>
@@ -491,7 +496,7 @@
 
                 hex.addTo(polygonLayer);
 
-                // Label mengambang di pojok kanan atas heksagon (bisa diaktifkan lewat menu layer)
+                // Label mengambang di pojok kanan atas heksagon
                 const labelLat = lat + (radius / 111111) * 0.85;
                 const labelLon = lng + (radius / (111111 * Math.cos(lat * Math.PI / 180))) * 0.85;
                 const label = L.marker([labelLat, labelLon], {
@@ -505,14 +510,14 @@
                 hex.stationLabel = label;
                 label.addTo(labelLayer);
 
-                // Card daftar di sidebar kiri
+                // Card daftar di sidebar kiri (hanya nama I-RDMS dan nama stasiun)
                 const card = document.createElement('div');
                 card.className = 'p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-amber-500';
 
                 card.innerHTML = `
                     <div class="flex justify-between items-center mb-1">
                         <span class="text-[10px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-                            Potensi I-RDMS
+                            Lokasi I-RDMS
                         </span>
                     </div>
                     <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-amber-600 transition-colors">${p.irdms}</h3>
