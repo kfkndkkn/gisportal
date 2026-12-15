@@ -114,7 +114,7 @@
 
     <div class="flex-1 flex relative overflow-hidden h-full w-full">
 
-        <!-- Sidebar Left (Tetap menggunakan layout asli I-RDMS) -->
+        <!-- Sidebar Left -->
         <aside id="sidebar" class="absolute top-0 left-0 h-full w-96 sm:w-[420px] bg-white z-[1000] shadow-2xl flex flex-col border-r border-slate-200 sidebar-smooth transform -translate-x-full">
             <div class="w-full flex flex-col h-full">
                 
@@ -130,9 +130,12 @@
                 <div class="p-2.5 bg-white border-b border-slate-100 flex-shrink-0 space-y-2">
                     <div>
                         <label class="text-[10px] font-semibold text-slate-500 uppercase mb-0.5 block">Kata Kunci</label>
-                        <div class="relative">
-                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
-                            <input type="text" id="search-input" placeholder="Cari nama stasiun / kode I-RDMS..." class="w-full pl-7 pr-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all">
+                        <div class="relative flex items-center">
+                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-slate-400 text-xs pointer-events-none"></i>
+                            <input type="text" id="search-input" placeholder="Cari nama stasiun / kode I-RDMS / alamat..." class="w-full pl-7 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all">
+                            <button type="button" id="clear-search-btn" onclick="clearSearchInput()" title="Hapus pencarian" class="hidden absolute right-2 text-slate-400 hover:text-slate-700 w-4 h-4 rounded-full hover:bg-slate-200 flex items-center justify-center transition-colors">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -194,8 +197,28 @@
             window.scrollTo(0, 0);
             initMap();
             fetchDataFromSupabase();
-            document.getElementById('search-input').addEventListener('input', renderData);
+
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search-btn');
+
+            searchInput.addEventListener('input', () => {
+                if (searchInput.value.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+                renderData();
+            });
         };
+
+        function clearSearchInput() {
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search-btn');
+            searchInput.value = '';
+            clearBtn.classList.add('hidden');
+            searchInput.focus();
+            renderData();
+        }
 
         function initMap() {
             const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
@@ -219,7 +242,7 @@
                 wheelPxPerZoomLevel: 120
             }).setView([-2.5489, 118.0149], 5);
 
-            // Pastikan ukuran iframe terbaca dulu baru fitBounds ke seluruh Indonesia seperti peta Mas Rico
+            // Pastikan ukuran iframe terbaca dulu baru fitBounds ke seluruh Indonesia
             setTimeout(() => {
                 if (map) {
                     map.invalidateSize();
@@ -360,6 +383,7 @@
                         properties: {
                             irdms: row.irdms || '-',
                             nama_stasiun: row.nama_stasiun || 'Stasiun Tanpa Nama',
+                            alamat: row.alamat || '-',
                             latitude: parseFloat(row.latitude),
                             longitude: parseFloat(row.longitude)
                         }
@@ -396,7 +420,8 @@
             const filteredFeatures = rawGeoJSONData.features.filter(feature => {
                 const p = feature.properties;
                 return (p.nama_stasiun || '').toLowerCase().includes(searchValue) ||
-                       (p.irdms || '').toLowerCase().includes(searchValue);
+                       (p.irdms || '').toLowerCase().includes(searchValue) ||
+                       (p.alamat || '').toLowerCase().includes(searchValue);
             });
 
             // Urut A-Z berdasarkan nama I-RDMS
@@ -444,6 +469,10 @@
                             <div class="flex items-start gap-2">
                                 <i class="fa-solid fa-building text-slate-400 mt-0.5"></i>
                                 <span><b>Stasiun:</b> ${p.nama_stasiun}</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <i class="fa-solid fa-map-location-dot text-slate-400 mt-0.5"></i>
+                                <span><b>Alamat:</b> ${p.alamat}</span>
                             </div>
                         </div>
                     </div>
