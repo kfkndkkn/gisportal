@@ -98,8 +98,10 @@
             z-index: 500;
         }
 
+        /* Gunakan visibility hidden alih-alih display none agar ukuran kotak tetap konsisten */
         .irdms-unit-label.label-hidden {
-            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
         }
 
         .leaflet-popup-content-wrapper {
@@ -210,6 +212,7 @@
         let map;
         let irdmsLayer;
         let activeMarkers = [];
+        let overlapFrameId = null;
 
         window.addEventListener('scroll', () => {
             if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
@@ -219,7 +222,7 @@
             window.scrollTo(0, 0);
             if (map) {
                 map.invalidateSize();
-                resolveLabelOverlaps();
+                scheduleLabelLayout();
             }
         });
 
@@ -276,7 +279,7 @@
                 if (map) {
                     map.invalidateSize();
                     map.fitBounds([[-11, 94], [6, 141]]);
-                    setTimeout(resolveLabelOverlaps, 200);
+                    scheduleLabelLayout();
                 }
             }, 150);
 
@@ -288,9 +291,9 @@
             // Satu layer terpadu: titik heksagon dan label nama I-RDMS
             irdmsLayer = L.layerGroup().addTo(map);
 
-            // Hitung ulang posisi label yang bertumpuk setiap kali zoom atau geser peta
-            map.on('zoomend moveend layeradd', function() {
-                setTimeout(resolveLabelOverlaps, 60);
+            // Gunakan overlayadd (bukan layeradd) agar hanya terpanggil 1x saat layer dicentang
+            map.on('zoomend moveend overlayadd', function() {
+                scheduleLabelLayout();
             });
 
             const baseMaps = {
@@ -339,15 +342,37 @@
             legendControl.addTo(map);
         }
 
-        // Mencegah label nama I-RDMS bertumpuk dengan titik atau label lain yang berdekatan saat zoom out
+        // Debounce tunggal via requestAnimationFrame agar tidak ada tumpukan kalkulasi saat layer di-toggle
+        function scheduleLabelLayout() {
+            if (overlapFrameId) {
+                cancelAnimationFrame(overlapFrameId);
+            }
+            overlapFrameId = requestAnimationFrame(() => {
+                overlapFrameId = requestAnimationFrame(() => {
+                    resolveLabelOverlaps();
+                    overlapFrameId = null;
+                });
+            });
+        }
+
+        // Mencegah label nama I-RDMS bertumpuk dengan titik atau label lain secara konsisten
         function resolveLabelOverlaps() {
             if (!map || !map.hasLayer(irdmsLayer)) return;
 
             const occupiedBoxes = [];
             const padding = 3;
 
+            // Urutkan marker secara deterministik (Barat ke Timur, lalu Utara ke Selatan)
+            // agar hasil label yang tampil selalu identik setiap kali layer dimatikan & dinyalakan
+            const sortedMarkers = [...activeMarkers].sort((a, b) => {
+                const llA = a.getLatLng();
+                const llB = b.getLatLng();
+                if (Math.abs(llA.lng - llB.lng) > 0.0001) return llA.lng - llB.lng;
+                return llB.lat - llA.lat;
+            });
+
             // 1. Daftarkan posisi semua titik heksagon sebagai area yang tidak boleh ditimpa teks
-            activeMarkers.forEach(marker => {
+            sortedMarkers.forEach(marker => {
                 const pt = map.latLngToContainerPoint(marker.getLatLng());
                 occupiedBoxes.push({
                     left: pt.x - 10,
@@ -357,20 +382,16 @@
                 });
             });
 
-            // 2. Periksa tiap label menggunakan ukuran aktual di layar (getBoundingClientRect)
-            activeMarkers.forEach(marker => {
+            // 2. Periksa tiap label secara berurutan
+            sortedMarkers.forEach(marker => {
                 const el = marker.getElement();
                 if (!el) return;
                 const labelEl = el.querySelector('.irdms-unit-label');
                 if (!labelEl) return;
 
-                // Tampilkan dulu agar ukurannya terbaca akurat
-                labelEl.classList.remove('label-hidden');
-                const rect = labelEl.getBoundingClientRect();
-
-                // Jika lebar belum terhitung (0), estimasi dari panjang karakter
-                const w = rect.width > 0 ? rect.width : (labelEl.textContent.length * 6.5 + 14);
-                const h = rect.height > 0 ? rect.height : 20;
+                // Karena pakai visibility: hidden, offsetWidth selalu terbaca akurat tanpa perlu ubah display
+                const w = labelEl.offsetWidth || (labelEl.textContent.length * 6.5 + 14);
+                const h = labelEl.offsetHeight || 20;
 
                 const pt = map.latLngToContainerPoint(marker.getLatLng());
                 const box = {
@@ -390,6 +411,7 @@
                 if (isOverlapping) {
                     labelEl.classList.add('label-hidden');
                 } else {
+                    labelEl.classList.remove('label-hidden');
                     occupiedBoxes.push(box);
                 }
             });
@@ -576,8 +598,7 @@
                 listContainer.appendChild(card);
             });
 
-            // Jalankan pengecekan tabrakan label setelah Leaflet selesai menempelkan DOM marker
-            setTimeout(resolveLabelOverlaps, 80);
+            scheduleLabelLayout();
         }
 
         function toggleSidebar() {
