@@ -48,31 +48,51 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Gaya Polygon Heksagon dengan aksen Amber BAPETEN */
-        .hex-potensi {
-            filter: drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.55));
+        /* Wadah titik heksagon + label terpadu yang terkunci di koordinat asli */
+        .irdms-marker-wrap {
+            position: relative;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
-            transition: fill-opacity 0.2s ease, stroke-width 0.2s ease;
-        }
-        .hex-potensi:hover {
-            stroke-width: 3.5px !important;
-            fill-opacity: 1 !important;
-            filter: drop-shadow(0px 0px 10px rgba(245, 158, 11, 0.85)) drop-shadow(0px 4px 8px rgba(0, 0, 0, 0.65));
         }
 
-        /* Label Nama I-RDMS di dekat heksagon */
+        .hex-svg {
+            width: 20px;
+            height: 20px;
+            filter: drop-shadow(0px 2px 5px rgba(0, 0, 0, 0.65));
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+
+        .irdms-marker-wrap:hover .hex-svg {
+            transform: scale(1.22);
+            filter: drop-shadow(0px 0px 8px rgba(245, 158, 11, 0.95)) drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.7));
+        }
+
+        /* Label Nama I-RDMS di kanan atas heksagon (otomatis sembunyi jika bertumpuk) */
         .irdms-unit-label {
-            background: rgba(15, 23, 42, 0.88);
+            position: absolute;
+            left: 20px;
+            top: -10px;
+            background: rgba(15, 23, 42, 0.90);
             backdrop-filter: blur(4px);
-            border-radius: 6px;
-            padding: 2px 7px;
-            font-size: 10.5px;
+            border-radius: 5px;
+            padding: 1.5px 6px;
+            font-size: 10px;
             font-weight: 700;
             color: #fbbf24;
-            border: 1px solid rgba(245, 158, 11, 0.45);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
             white-space: nowrap;
             pointer-events: none;
+            transition: opacity 0.15s ease;
+        }
+
+        .irdms-unit-label.label-hidden {
+            opacity: 0 !important;
+            visibility: hidden;
         }
 
         .leaflet-popup-content-wrapper {
@@ -181,8 +201,8 @@
 
         let rawGeoJSONData = null;
         let map;
-        let polygonLayer;
-        let labelLayer;
+        let irdmsLayer;
+        let activeMarkers = [];
 
         window.addEventListener('scroll', () => {
             if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
@@ -190,7 +210,10 @@
 
         window.addEventListener('resize', () => {
             window.scrollTo(0, 0);
-            if (map) map.invalidateSize();
+            if (map) {
+                map.invalidateSize();
+                resolveLabelOverlaps();
+            }
         });
 
         window.onload = function() {
@@ -255,13 +278,12 @@
 
             L.control.zoom({ position: 'topright' }).addTo(map);
 
-            // Layer terpisah tanpa clustering (titik tetap tersebar di koordinat aslinya saat zoom out)
-            polygonLayer = L.layerGroup().addTo(map);
-            labelLayer = L.layerGroup();
+            // Satu layer terpadu: titik heksagon dan label nama I-RDMS digabung menjadi satu kesatuan
+            irdmsLayer = L.layerGroup().addTo(map);
 
-            // Menyesuaikan ukuran heksagon dan posisi label setiap kali level zoom berubah
-            map.on('zoomend', function() {
-                updateHexGeometryOnZoom();
+            // Hitung ulang posisi label yang bertumpuk setiap kali zoom atau geser peta
+            map.on('zoomend moveend layeradd', function() {
+                resolveLabelOverlaps();
             });
 
             const baseMaps = {
@@ -272,8 +294,7 @@
             };
 
             const overlayMaps = {
-                "Titik Lokasi I-RDMS": polygonLayer,
-                "Label Nama I-RDMS": labelLayer
+                "Sebaran Lokasi I-RDMS": irdmsLayer
             };
 
             L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
@@ -311,54 +332,56 @@
             legendControl.addTo(map);
         }
 
-        // Menghitung radius heksagon (dalam meter) mengikuti skala zoom agar proporsional dari jauh maupun dekat
-        function getHexRadius() {
-            const zoom = map ? map.getZoom() : 5;
-            const base = 36000;
-            return Math.max(base / Math.pow(2, zoom - 5), 90);
-        }
+        // Mencegah label nama I-RDMS bertumpuk dengan titik atau label lain yang berdekatan saat zoom out
+        function resolveLabelOverlaps() {
+            if (!map || !map.hasLayer(irdmsLayer)) return;
 
-        // Menghitung koordinat 6 titik sudut heksagon
-        function getHexCoords(lat, lon, radius) {
-            const coords = [];
-            for (let i = 0; i < 6; i++) {
-                const angle = (Math.PI / 180) * (60 * i);
-                const dx = radius * Math.cos(angle);
-                const dy = radius * Math.sin(angle);
-                coords.push([
-                    lat + (dy / 111111),
-                    lon + (dx / (111111 * Math.cos(lat * Math.PI / 180)))
-                ]);
-            }
-            return coords;
-        }
+            const occupiedBoxes = [];
+            const padding = 4; // Jarak aman antar-label dalam piksel
 
-        // Membuat polygon heksagon individual
-        function createHexPolygon(lat, lon, radius) {
-            const coords = getHexCoords(lat, lon, radius);
-            return L.polygon(coords, {
-                color: "#ffffff",
-                weight: 2,
-                fillColor: "#f59e0b",
-                fillOpacity: 0.85,
-                className: 'hex-potensi',
-                lineJoin: 'round'
+            // 1. Daftarkan posisi semua titik heksagon sebagai area terlarang ditimpa teks
+            activeMarkers.forEach(marker => {
+                const pt = map.latLngToContainerPoint(marker.getLatLng());
+                occupiedBoxes.push({
+                    left: pt.x - 12,
+                    right: pt.x + 12,
+                    top: pt.y - 12,
+                    bottom: pt.y + 12
+                });
             });
-        }
 
-        // Memperbarui ukuran heksagon dan label tanpa menutup popup yang sedang terbuka
-        function updateHexGeometryOnZoom() {
-            if (!map || !polygonLayer) return;
-            const radius = getHexRadius();
+            // 2. Periksa tiap label: tampilkan jika ruang kosong, sembunyikan jika menabrak label/titik lain
+            activeMarkers.forEach(marker => {
+                const el = marker.getElement();
+                if (!el) return;
+                const labelEl = el.querySelector('.irdms-unit-label');
+                if (!labelEl) return;
 
-            polygonLayer.eachLayer(layer => {
-                if (layer.baseLat !== undefined && layer.baseLon !== undefined) {
-                    layer.setLatLngs(getHexCoords(layer.baseLat, layer.baseLon, radius));
-                    if (layer.stationLabel) {
-                        const labelLat = layer.baseLat + (radius / 111111) * 0.85;
-                        const labelLon = layer.baseLon + (radius / (111111 * Math.cos(layer.baseLat * Math.PI / 180))) * 0.85;
-                        layer.stationLabel.setLatLng([labelLat, labelLon]);
-                    }
+                // Tampilkan sementara untuk mengukur lebar aktual kotak label di layar
+                labelEl.classList.remove('label-hidden');
+                const pt = map.latLngToContainerPoint(marker.getLatLng());
+                const labelWidth = labelEl.offsetWidth || 90;
+                const labelHeight = labelEl.offsetHeight || 18;
+
+                // Posisi label berada di kanan atas titik (left: 20px, top: -10px dari sudut kiri atas ikon 22x22)
+                const box = {
+                    left: pt.x + 9 - padding,
+                    right: pt.x + 9 + labelWidth + padding,
+                    top: pt.y - 21 - padding,
+                    bottom: pt.y - 21 + labelHeight + padding
+                };
+
+                const isOverlapping = occupiedBoxes.some(other =>
+                    !(box.right < other.left ||
+                      box.left > other.right ||
+                      box.bottom < other.top ||
+                      box.top > other.bottom)
+                );
+
+                if (isOverlapping) {
+                    labelEl.classList.add('label-hidden');
+                } else {
+                    occupiedBoxes.push(box);
                 }
             });
         }
@@ -408,8 +431,8 @@
         }
 
         function renderData() {
-            polygonLayer.clearLayers();
-            labelLayer.clearLayers();
+            irdmsLayer.clearLayers();
+            activeMarkers = [];
             const listContainer = document.getElementById('station-list');
             listContainer.innerHTML = '';
 
@@ -444,19 +467,32 @@
                 return;
             }
 
-            const radius = getHexRadius();
-
             filteredFeatures.forEach(feature => {
                 const p = feature.properties;
                 const lat = feature.geometry.coordinates[1];
                 const lng = feature.geometry.coordinates[0];
                 const formattedCoords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
-                // Membuat polygon heksagon individual di koordinat sebenarnya
-                const hex = createHexPolygon(lat, lng, radius);
-                hex.baseLat = lat;
-                hex.baseLon = lng;
-                hex.featureProperties = p;
+                // Marker terpadu: heksagon amber + label nama I-RDMS terkunci di koordinat exact [lat, lng]
+                const markerIcon = L.divIcon({
+                    className: '',
+                    html: `
+                        <div class="irdms-marker-wrap">
+                            <svg class="hex-svg" viewBox="0 0 24 24">
+                                <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#f59e0b" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="irdms-unit-label">${p.irdms}</div>
+                        </div>
+                    `,
+                    iconSize: [22, 22],
+                    iconAnchor: [11, 11],
+                    popupAnchor: [0, -12]
+                });
+
+                const marker = L.marker([lat, lng], {
+                    icon: markerIcon,
+                    riseOnHover: true
+                });
 
                 const popupContent = `
                     <div class="bg-white">
@@ -483,9 +519,9 @@
                     </div>
                 `;
 
-                hex.bindPopup(popupContent, { autoPan: false, offset: [0, -6] });
+                marker.bindPopup(popupContent, { autoPan: false });
                 
-                hex.on('click', function(e) {
+                marker.on('click', function(e) {
                     if (e.originalEvent) {
                         e.originalEvent.stopPropagation();
                         if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
@@ -494,21 +530,8 @@
                     window.scrollTo(0, 0);
                 });
 
-                hex.addTo(polygonLayer);
-
-                // Label mengambang di pojok kanan atas heksagon
-                const labelLat = lat + (radius / 111111) * 0.85;
-                const labelLon = lng + (radius / (111111 * Math.cos(lat * Math.PI / 180))) * 0.85;
-                const label = L.marker([labelLat, labelLon], {
-                    interactive: false,
-                    icon: L.divIcon({
-                        className: '',
-                        html: `<div class="irdms-unit-label">${p.irdms}</div>`,
-                        iconSize: null
-                    })
-                });
-                hex.stationLabel = label;
-                label.addTo(labelLayer);
+                marker.addTo(irdmsLayer);
+                activeMarkers.push(marker);
 
                 // Card daftar di sidebar kiri (hanya nama I-RDMS dan nama stasiun)
                 const card = document.createElement('div');
@@ -533,15 +556,20 @@
                         if (e.preventDefault) e.preventDefault();
                     }
                     document.activeElement?.blur();
-                    if (!map.hasLayer(polygonLayer)) map.addLayer(polygonLayer);
+                    if (!map.hasLayer(irdmsLayer)) map.addLayer(irdmsLayer);
                     map.flyTo([lat, lng], 13, { duration: 0.8, easeLinearity: 0.25 });
                     setTimeout(() => {
-                        hex.openPopup();
+                        marker.openPopup();
                         window.scrollTo(0, 0);
                     }, 450);
                 };
 
                 listContainer.appendChild(card);
+            });
+
+            // Jalankan pengecekan tabrakan label segera setelah marker dirender
+            requestAnimationFrame(() => {
+                resolveLabelOverlaps();
             });
         }
 
