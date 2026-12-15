@@ -80,8 +80,8 @@
         /* Label Nama I-RDMS di kanan atas heksagon */
         .irdms-unit-label {
             position: absolute;
-            left: 22px;
-            top: -11px;
+            left: 24px;
+            top: -12px;
             background: rgba(15, 23, 42, 0.92);
             backdrop-filter: blur(4px);
             border-radius: 5px;
@@ -217,7 +217,7 @@
             window.scrollTo(0, 0);
             if (map) {
                 map.invalidateSize();
-                updateLabelVisibilityByProjection();
+                updateLabelsForNonClusteredPoints();
             }
         });
 
@@ -274,7 +274,7 @@
                 if (map) {
                     map.invalidateSize();
                     map.fitBounds([[-11, 94], [6, 141]]);
-                    updateLabelVisibilityByProjection();
+                    updateLabelsForNonClusteredPoints();
                 }
             }, 150);
 
@@ -286,9 +286,9 @@
             // Satu layer terpadu: titik heksagon + label nama I-RDMS
             irdmsLayer = L.layerGroup().addTo(map);
 
-            // Update visibilitas label hanya saat zoom selesai atau layer di-toggle
+            // Update label saat zoom berubah atau layer dicentang kembali
             map.on('zoomend overlayadd', function() {
-                updateLabelVisibilityByProjection();
+                updateLabelsForNonClusteredPoints();
             });
 
             const baseMaps = {
@@ -337,61 +337,89 @@
             legendControl.addTo(map);
         }
 
-        // Hitung kotak tabrakan pakai proyeksi matematis map.project(latlng, zoom) — 100% stabil & anti-kedip
-        function updateLabelVisibilityByProjection() {
+        // Tampilkan label pada titik-titik yang TIDAK dempet di level zoom saat ini.
+        // Titik yang saling berdekatan (dempet) disembunyikan dulu labelnya saat zoom out,
+        // lalu otomatis muncul begitu pengguna melakukan zoom in hingga jaraknya renggang.
+        function updateLabelsForNonClusteredPoints() {
             if (!map || !map.hasLayer(irdmsLayer)) return;
 
             const zoom = map.getZoom();
-            const occupied = [];
 
-            // Urutkan deterministik dari Barat ke Timur (lng kecil -> besar)
-            const sorted = [...activeItems].sort((a, b) => {
-                if (Math.abs(a.lng - b.lng) > 0.0001) return a.lng - b.lng;
-                return b.lat - a.lat;
+            // Proyeksikan seluruh titik ke koordinat piksel pada zoom saat ini
+            const projected = activeItems.map(item => ({
+                item,
+                pt: map.project([item.lat, item.lng], zoom)
+            }));
+
+            // Ambang jarak minimal antar-titik (dalam piksel) agar dianggap "tidak dempet".
+            // Di zoom nasional (zoom <= 6), titik yang berjarak < 48px dianggap dempet sehingga labelnya disembunyikan.
+            // Saat zoom in (zoom >= 9.5), ambang mengecil agar semua label muncul.
+            const minClearDistancePx = zoom >= 9.5 ? 24 : (zoom >= 7.5 ? 38 : 48);
+
+            // Daftar kotak label yang sudah ditampilkan agar teks antar-label renggang pun tetap tidak tabrakan
+            const placedLabelBoxes = [];
+
+            // Urutkan deterministik dari Barat ke Timur agar konsisten setiap kali zoom/toggle
+            projected.sort((a, b) => {
+                if (Math.abs(a.item.lng - b.item.lng) > 0.0001) return a.item.lng - b.item.lng;
+                return b.item.lat - a.item.lat;
             });
 
-            // 1. Daftarkan kotak titik heksagon (22x22 px) pada zoom saat ini
-            sorted.forEach(item => {
-                const p = map.project([item.lat, item.lng], zoom);
-                item.projPoint = p;
-                occupied.push({
-                    left: p.x - 11,
-                    right: p.x + 11,
-                    top: p.y - 11,
-                    bottom: p.y + 11
-                });
-            });
-
-            // 2. Hitung kotak label berdasarkan panjang karakter nama I-RDMS pada zoom saat ini
-            sorted.forEach(item => {
+            projected.forEach(({ item, pt }, idx) => {
                 const el = item.marker.getElement();
                 if (!el) return;
                 const labelEl = el.querySelector('.irdms-unit-label');
                 if (!labelEl) return;
 
-                const p = item.projPoint;
-                const estWidth = Math.max(60, item.name.length * 6.4 + 16);
-                const estHeight = 20;
+                // 1. Cek apakah titik ini dempet dengan titik lain mana pun pada zoom saat ini
+                let isCrowded = false;
+                for (let j = 0; j < projected.length; j++) {
+                    if (idx === j) continue;
+                    const otherPt = projected[j].pt;
+                    const dist = Math.hypot(pt.x - otherPt.x, pt.y - otherPt.y);
+                    if (dist < minClearDistancePx) {
+                        isCrowded = true;
+                        break;
+                    }
+                }
 
+                if (isCrowded) {
+                    labelEl.classList.add('label-hidden');
+                    return;
+                }
+
+                // 2. Untuk titik yang renggang, pastikan kotak labelnya tidak menabrak titik lain atau label lain
+                const estWidth = Math.max(58, item.name.length * 6.2 + 14);
+                const estHeight = 19;
                 const box = {
-                    left: p.x + 11,
-                    right: p.x + 11 + estWidth,
-                    top: p.y - 22,
-                    bottom: p.y - 22 + estHeight
+                    left: pt.x + 13,
+                    right: pt.x + 13 + estWidth,
+                    top: pt.y - 23,
+                    bottom: pt.y - 23 + estHeight
                 };
 
-                const hit = occupied.some(other =>
-                    !(box.right < other.left ||
-                      box.left > other.right ||
-                      box.bottom < other.top ||
-                      box.top > other.bottom)
+                // Cek tabrakan dengan titik lain (selain titik miliknya sendiri)
+                const hitsOtherDot = projected.some((other, j) => {
+                    if (idx === j) return false;
+                    return !(box.right < other.pt.x - 10 ||
+                             box.left > other.pt.x + 10 ||
+                             box.bottom < other.pt.y - 10 ||
+                             box.top > other.pt.y + 10);
+                });
+
+                // Cek tabrakan dengan label lain yang sudah tampil
+                const hitsOtherLabel = placedLabelBoxes.some(otherBox =>
+                    !(box.right < otherBox.left ||
+                      box.left > otherBox.right ||
+                      box.bottom < otherBox.top ||
+                      box.top > otherBox.bottom)
                 );
 
-                if (hit) {
+                if (hitsOtherDot || hitsOtherLabel) {
                     labelEl.classList.add('label-hidden');
                 } else {
                     labelEl.classList.remove('label-hidden');
-                    occupied.push(box);
+                    placedLabelBoxes.push(box);
                 }
             });
         }
@@ -581,7 +609,7 @@
                 listContainer.appendChild(card);
             });
 
-            updateLabelVisibilityByProjection();
+            updateLabelsForNonClusteredPoints();
         }
 
         function toggleSidebar() {
