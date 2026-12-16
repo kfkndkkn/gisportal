@@ -235,7 +235,7 @@
         <!-- Canvas Map -->
         <main class="w-full h-full relative bg-slate-900 overflow-hidden flex-1">
             <button id="show-sidebar-btn" onclick="toggleSidebar()" class="absolute top-4 left-4 z-[1000] bg-slate-900/90 text-white px-3.5 py-2.5 rounded-lg shadow-2xl hover:bg-slate-800 transition-all duration-300 flex items-center space-x-2 border border-slate-700 backdrop-blur-sm transform translate-x-0 opacity-100">
-                <i class="fa-solid fa-bars text-blue-400"></i>
+                <i class="fa-solid fa-bars text-amber-500"></i>
                 <span class="text-xs font-semibold">Tampilkan Panel</span>
             </button>
 
@@ -364,7 +364,7 @@
             const overlayMaps = {
                 "Terpasang (Aktif)": aktifLayer,
                 "Terpasang (Non-aktif)": nonAktifLayer,
-                "Potensi Lokasi I-RDMS": potensiLayer
+                "Potensi Lokasi": potensiLayer
             };
 
             L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
