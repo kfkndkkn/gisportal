@@ -73,11 +73,22 @@
         }
 
         .irdms-marker-wrap:hover .hex-svg {
-            transform: scale(1.22);
+            transform: scale(1.24);
+        }
+
+        .irdms-marker-wrap.status-aktif:hover .hex-svg {
+            filter: drop-shadow(0px 0px 8px rgba(59, 130, 246, 0.95)) drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.7));
+        }
+
+        .irdms-marker-wrap.status-nonaktif:hover .hex-svg {
+            filter: drop-shadow(0px 0px 8px rgba(148, 163, 184, 0.95)) drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.7));
+        }
+
+        .irdms-marker-wrap.status-potensi:hover .hex-svg {
             filter: drop-shadow(0px 0px 8px rgba(245, 158, 11, 0.95)) drop-shadow(0px 3px 6px rgba(0, 0, 0, 0.7));
         }
 
-        /* Label Nama I-RDMS di kanan atas heksagon */
+        /* Label Nama I-RDMS */
         .irdms-unit-label {
             position: absolute;
             left: 24px;
@@ -88,12 +99,25 @@
             padding: 2px 7px;
             font-size: 10.5px;
             font-weight: 700;
-            color: #fbbf24;
-            border: 1px solid rgba(245, 158, 11, 0.55);
             box-shadow: 0 2px 6px rgba(0,0,0,0.55);
             white-space: nowrap;
             pointer-events: none;
             z-index: 500;
+        }
+
+        .irdms-unit-label.label-aktif {
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.6);
+        }
+
+        .irdms-unit-label.label-nonaktif {
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.55);
+        }
+
+        .irdms-unit-label.label-potensi {
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.55);
         }
 
         .irdms-unit-label.label-hidden {
@@ -145,7 +169,7 @@
                 
                 <div class="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50 flex-shrink-0">
                     <h2 class="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-filter text-amber-500"></i> Filter & Pencarian
+                        <i class="fa-solid fa-filter text-blue-500"></i> Filter & Pencarian
                     </h2>
                     <button onclick="toggleSidebar()" class="text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-lg hover:bg-slate-200" title="Sembunyikan Panel">
                         <i class="fa-solid fa-chevron-left text-lg"></i>
@@ -153,23 +177,46 @@
                 </div>
 
                 <div class="p-2.5 bg-white border-b border-slate-100 flex-shrink-0 space-y-2">
-                    <div>
-                        <label class="text-[10px] font-semibold text-slate-500 uppercase mb-0.5 block">Kata Kunci</label>
-                        <div class="relative flex items-center">
-                            <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-slate-400 text-xs pointer-events-none"></i>
-                            <input type="text" id="search-input" placeholder="Cari nama stasiun / kode I-RDMS..." class="w-full pl-7 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all">
-                            <button type="button" id="clear-search-btn" onclick="clearSearchInput()" title="Hapus pencarian" class="hidden absolute right-2 text-slate-400 hover:text-slate-700 w-4 h-4 rounded-full hover:bg-slate-200 flex items-center justify-center transition-colors">
-                                <i class="fa-solid fa-xmark text-xs"></i>
-                            </button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase mb-0.5 block">Kata Kunci</label>
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-slate-400 text-xs pointer-events-none"></i>
+                                <input type="text" id="search-input" placeholder="Cari stasiun / I-RDMS..." class="w-full pl-7 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                                <button type="button" id="clear-search-btn" onclick="clearSearchInput()" title="Hapus pencarian" class="hidden absolute right-2 text-slate-400 hover:text-slate-700 w-4 h-4 rounded-full hover:bg-slate-200 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-xmark text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 uppercase mb-0.5 block">Status Lokasi</label>
+                            <select id="status-filter" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                                <option value="all">Semua Status</option>
+                                <option value="terpasang_all">Semua Terpasang</option>
+                                <option value="aktif">Terpasang (Aktif)</option>
+                                <option value="nonaktif">Terpasang (Non-aktif)</option>
+                                <option value="potensi">Potensi</option>
+                            </select>
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100">
-                        <div class="bg-slate-50 px-2 py-1 rounded border border-slate-200 text-center">
-                            <span class="text-[10px] text-slate-400 font-medium">Total Lokasi: </span>
-                            <span id="stat-total-stations" class="text-xs font-bold text-amber-600">0</span>
+                    <div class="flex flex-wrap items-center justify-between gap-1 pt-1.5 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <div class="bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                                <span class="text-[10px] text-blue-700 font-medium">Aktif: </span>
+                                <span id="stat-aktif" class="text-[11px] font-bold text-blue-700">0</span>
+                            </div>
+                            <div class="bg-slate-100 px-1.5 py-0.5 rounded border border-slate-300">
+                                <span class="text-[10px] text-slate-600 font-medium">Non-aktif: </span>
+                                <span id="stat-nonaktif" class="text-[11px] font-bold text-slate-700">0</span>
+                            </div>
+                            <div class="bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                <span class="text-[10px] text-amber-700 font-medium">Potensi: </span>
+                                <span id="stat-potensi" class="text-[11px] font-bold text-amber-700">0</span>
+                            </div>
                         </div>
-                        <span id="stat-showing-count" class="text-[11px] font-medium text-slate-500 bg-slate-200 px-2 py-0.5 rounded-full">0 Titik</span>
+                        <span id="stat-showing-count" class="text-[10px] font-semibold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-full">0 Titik</span>
                     </div>
                 </div>
 
@@ -177,9 +224,9 @@
                     <span class="text-xs font-semibold text-slate-600 uppercase">Daftar Sebaran Lokasi I-RDMS (A-Z)</span>
                 </div>
 
-                <div id="station-list" class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+                <div id="station-list" class="flex-1 overflow-y-auto custom-scrollbar">
                     <div class="p-6 text-center text-slate-400 text-xs">
-                        <i class="fa-solid fa-spinner fa-spin mr-1.5 text-amber-500"></i> Memuat data dari Supabase...
+                        <i class="fa-solid fa-spinner fa-spin mr-1.5 text-blue-500"></i> Memuat data dari Supabase...
                     </div>
                 </div>
             </div>
@@ -188,7 +235,7 @@
         <!-- Canvas Map -->
         <main class="w-full h-full relative bg-slate-900 overflow-hidden flex-1">
             <button id="show-sidebar-btn" onclick="toggleSidebar()" class="absolute top-4 left-4 z-[1000] bg-slate-900/90 text-white px-3.5 py-2.5 rounded-lg shadow-2xl hover:bg-slate-800 transition-all duration-300 flex items-center space-x-2 border border-slate-700 backdrop-blur-sm transform translate-x-0 opacity-100">
-                <i class="fa-solid fa-bars text-amber-500"></i>
+                <i class="fa-solid fa-bars text-blue-400"></i>
                 <span class="text-xs font-semibold">Tampilkan Panel</span>
             </button>
 
@@ -206,7 +253,9 @@
 
         let rawGeoJSONData = null;
         let map;
-        let irdmsLayer;
+        let aktifLayer;
+        let nonAktifLayer;
+        let potensiLayer;
         let activeItems = [];
 
         window.addEventListener('scroll', () => {
@@ -228,6 +277,7 @@
 
             const searchInput = document.getElementById('search-input');
             const clearBtn = document.getElementById('clear-search-btn');
+            const statusFilter = document.getElementById('status-filter');
 
             searchInput.addEventListener('input', () => {
                 if (searchInput.value.length > 0) {
@@ -237,6 +287,8 @@
                 }
                 renderData();
             });
+
+            statusFilter.addEventListener('change', renderData);
         };
 
         function clearSearchInput() {
@@ -246,6 +298,17 @@
             clearBtn.classList.add('hidden');
             searchInput.focus();
             renderData();
+        }
+
+        function normalizeStatus(rawStatus) {
+            const val = (rawStatus || '').toString().trim().toLowerCase();
+            if (val.includes('non-aktif') || val.includes('non aktif') || val.includes('nonaktif')) {
+                return 'nonaktif';
+            }
+            if (val.includes('terpasang') || val.includes('aktif')) {
+                return 'aktif';
+            }
+            return 'potensi';
         }
 
         function initMap() {
@@ -283,11 +346,11 @@
 
             L.control.zoom({ position: 'topright' }).addTo(map);
 
-            // Satu layer terpadu: titik heksagon + label nama I-RDMS
-            irdmsLayer = L.layerGroup().addTo(map);
+            aktifLayer = L.layerGroup().addTo(map);
+            nonAktifLayer = L.layerGroup().addTo(map);
+            potensiLayer = L.layerGroup().addTo(map);
 
-            // Update label saat zoom berubah atau layer dicentang kembali
-            map.on('zoomend overlayadd', function() {
+            map.on('zoomend overlayadd overlayremove', function() {
                 updateLabelsForNonClusteredPoints();
             });
 
@@ -299,7 +362,9 @@
             };
 
             const overlayMaps = {
-                "Sebaran Lokasi I-RDMS": irdmsLayer
+                "Terpasang (Aktif)": aktifLayer,
+                "Terpasang (Non-aktif)": nonAktifLayer,
+                "Potensi Lokasi I-RDMS": potensiLayer
             };
 
             L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
@@ -327,9 +392,21 @@
                     <div class="font-bold text-slate-300 border-b border-slate-700 pb-1">Peta Sebaran Lokasi I-RDMS</div>
                     <div class="flex items-center gap-2">
                         <svg width="14" height="14" viewBox="0 0 24 24" class="flex-shrink-0">
+                            <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#3b82f6" stroke="#ffffff" stroke-width="2"/>
+                        </svg>
+                        <span>Terpasang (Aktif)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" class="flex-shrink-0">
+                            <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
+                        </svg>
+                        <span>Terpasang (Non-aktif)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <svg width="14" height="14" viewBox="0 0 24 24" class="flex-shrink-0">
                             <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
                         </svg>
-                        <span>Titik Lokasi I-RDMS</span>
+                        <span>Potensi</span>
                     </div>
                 `;
                 return div;
@@ -337,30 +414,31 @@
             legendControl.addTo(map);
         }
 
-        // Tampilkan label pada titik-titik yang TIDAK dempet di level zoom saat ini.
-        // Titik yang saling berdekatan (dempet) disembunyikan dulu labelnya saat zoom out,
-        // lalu otomatis muncul begitu pengguna melakukan zoom in hingga jaraknya renggang.
         function updateLabelsForNonClusteredPoints() {
-            if (!map || !map.hasLayer(irdmsLayer)) return;
+            if (!map) return;
 
             const zoom = map.getZoom();
 
-            // Proyeksikan seluruh titik ke koordinat piksel pada zoom saat ini
-            const projected = activeItems.map(item => ({
+            const visibleItems = activeItems.filter(item =>
+                (item.status === 'aktif' && map.hasLayer(aktifLayer)) ||
+                (item.status === 'nonaktif' && map.hasLayer(nonAktifLayer)) ||
+                (item.status === 'potensi' && map.hasLayer(potensiLayer))
+            );
+
+            const projected = visibleItems.map(item => ({
                 item,
                 pt: map.project([item.lat, item.lng], zoom)
             }));
 
-            // Ambang jarak minimal antar-titik (dalam piksel) agar dianggap "tidak dempet".
-            // Di zoom nasional (zoom <= 6), titik yang berjarak < 48px dianggap dempet sehingga labelnya disembunyikan.
-            // Saat zoom in (zoom >= 9.5), ambang mengecil agar semua label muncul.
             const minClearDistancePx = zoom >= 9.5 ? 24 : (zoom >= 7.5 ? 38 : 48);
-
-            // Daftar kotak label yang sudah ditampilkan agar teks antar-label renggang pun tetap tidak tabrakan
             const placedLabelBoxes = [];
 
-            // Urutkan deterministik dari Barat ke Timur agar konsisten setiap kali zoom/toggle
+            const statusPriority = { aktif: 0, nonaktif: 1, potensi: 2 };
+
             projected.sort((a, b) => {
+                if (statusPriority[a.item.status] !== statusPriority[b.item.status]) {
+                    return statusPriority[a.item.status] - statusPriority[b.item.status];
+                }
                 if (Math.abs(a.item.lng - b.item.lng) > 0.0001) return a.item.lng - b.item.lng;
                 return b.item.lat - a.item.lat;
             });
@@ -371,7 +449,6 @@
                 const labelEl = el.querySelector('.irdms-unit-label');
                 if (!labelEl) return;
 
-                // 1. Cek apakah titik ini dempet dengan titik lain mana pun pada zoom saat ini
                 let isCrowded = false;
                 for (let j = 0; j < projected.length; j++) {
                     if (idx === j) continue;
@@ -388,7 +465,6 @@
                     return;
                 }
 
-                // 2. Untuk titik yang renggang, pastikan kotak labelnya tidak menabrak titik lain atau label lain
                 const estWidth = Math.max(58, item.name.length * 6.2 + 14);
                 const estHeight = 19;
                 const box = {
@@ -398,7 +474,6 @@
                     bottom: pt.y - 23 + estHeight
                 };
 
-                // Cek tabrakan dengan titik lain (selain titik miliknya sendiri)
                 const hitsOtherDot = projected.some((other, j) => {
                     if (idx === j) return false;
                     return !(box.right < other.pt.x - 10 ||
@@ -407,7 +482,6 @@
                              box.top > other.pt.y + 10);
                 });
 
-                // Cek tabrakan dengan label lain yang sudah tampil
                 const hitsOtherLabel = placedLabelBoxes.some(otherBox =>
                     !(box.right < otherBox.left ||
                       box.left > otherBox.right ||
@@ -445,6 +519,7 @@
                             irdms: row.irdms || '-',
                             nama_stasiun: row.nama_stasiun || 'Stasiun Tanpa Nama',
                             alamat: row.alamat || row.Alamat || '-',
+                            status: normalizeStatus(row.status || row.Status),
                             latitude: parseFloat(row.latitude),
                             longitude: parseFloat(row.longitude)
                         }
@@ -468,8 +543,171 @@
             }
         }
 
+        function getStatusConfig(status) {
+            if (status === 'aktif') {
+                return {
+                    fillHex: '#3b82f6',
+                    wrapClass: 'status-aktif',
+                    labelClass: 'label-aktif',
+                    badgeText: 'Terpasang (Aktif)',
+                    popupBadgeStyle: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+                    popupIcon: 'fa-circle-check',
+                    popupTitleColor: 'text-blue-400',
+                    popupCoordIconColor: 'text-blue-500',
+                    cardBorderColor: 'border-blue-500',
+                    cardBadgeStyle: 'bg-blue-50 text-blue-800 border-blue-200',
+                    cardPinColor: 'text-blue-500',
+                    cardLinkColor: 'text-blue-600',
+                    targetLayer: aktifLayer,
+                    zIndexOffset: 300
+                };
+            }
+            if (status === 'nonaktif') {
+                return {
+                    fillHex: '#64748b',
+                    wrapClass: 'status-nonaktif',
+                    labelClass: 'label-nonaktif',
+                    badgeText: 'Terpasang (Non-aktif)',
+                    popupBadgeStyle: 'bg-slate-500/25 text-slate-200 border-slate-400/40',
+                    popupIcon: 'fa-circle-pause',
+                    popupTitleColor: 'text-slate-300',
+                    popupCoordIconColor: 'text-slate-500',
+                    cardBorderColor: 'border-slate-500',
+                    cardBadgeStyle: 'bg-slate-100 text-slate-700 border-slate-300',
+                    cardPinColor: 'text-slate-500',
+                    cardLinkColor: 'text-slate-600',
+                    targetLayer: nonAktifLayer,
+                    zIndexOffset: 200
+                };
+            }
+            return {
+                fillHex: '#f59e0b',
+                wrapClass: 'status-potensi',
+                labelClass: 'label-potensi',
+                badgeText: 'Potensi',
+                popupBadgeStyle: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                popupIcon: 'fa-location-dot',
+                popupTitleColor: 'text-amber-400',
+                popupCoordIconColor: 'text-amber-500',
+                cardBorderColor: 'border-amber-500',
+                cardBadgeStyle: 'bg-amber-50 text-amber-800 border-amber-200',
+                cardPinColor: 'text-amber-500',
+                cardLinkColor: 'text-amber-600',
+                targetLayer: potensiLayer,
+                zIndexOffset: 0
+            };
+        }
+
+        function createFeatureElements(feature) {
+            const p = feature.properties;
+            const lat = feature.geometry.coordinates[1];
+            const lng = feature.geometry.coordinates[0];
+            const formattedCoords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            const cfg = getStatusConfig(p.status);
+
+            const markerIcon = L.divIcon({
+                className: 'irdms-div-icon',
+                html: `
+                    <div class="irdms-marker-wrap ${cfg.wrapClass}">
+                        <svg class="hex-svg" viewBox="0 0 24 24">
+                            <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="${cfg.fillHex}" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+                        </svg>
+                        <div class="irdms-unit-label ${cfg.labelClass}">${p.irdms}</div>
+                    </div>
+                `,
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                popupAnchor: [0, -12]
+            });
+
+            const marker = L.marker([lat, lng], {
+                icon: markerIcon,
+                riseOnHover: true,
+                zIndexOffset: cfg.zIndexOffset
+            });
+
+            const popupContent = `
+                <div class="bg-white">
+                    <div class="bg-slate-900 text-white p-3 border-b border-slate-800">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${cfg.popupBadgeStyle} mb-1">
+                            <i class="fa-solid ${cfg.popupIcon} mr-1"></i> ${cfg.badgeText}
+                        </span>
+                        <h4 class="font-bold text-xs ${cfg.popupTitleColor} leading-snug">${p.irdms}</h4>
+                    </div>
+                    <div class="p-3 text-xs space-y-1.5 text-slate-700">
+                        <div class="flex items-start gap-2">
+                            <i class="fa-solid fa-building text-slate-400 mt-0.5"></i>
+                            <span><b>Stasiun:</b> ${p.nama_stasiun}</span>
+                        </div>
+                        <div class="flex items-start gap-2">
+                            <i class="fa-solid fa-map-location-dot text-slate-400 mt-0.5"></i>
+                            <span><b>Alamat:</b> ${p.alamat}</span>
+                        </div>
+                        <div class="flex items-start gap-2 pt-1 border-t border-slate-100">
+                            <i class="fa-solid fa-crosshairs ${cfg.popupCoordIconColor} mt-0.5"></i>
+                            <span><b>Koordinat:</b> <span class="font-mono text-[11px] text-slate-600">${formattedCoords}</span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent, { autoPan: false });
+            
+            marker.on('click', function(e) {
+                if (e.originalEvent) {
+                    e.originalEvent.stopPropagation();
+                    if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+                }
+                document.activeElement?.blur();
+                window.scrollTo(0, 0);
+            });
+
+            marker.addTo(cfg.targetLayer);
+            activeItems.push({
+                marker: marker,
+                lat: lat,
+                lng: lng,
+                name: p.irdms,
+                status: p.status
+            });
+
+            const card = document.createElement('div');
+            card.className = `p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-b border-slate-100 ${cfg.cardBorderColor}`;
+
+            card.innerHTML = `
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded border ${cfg.cardBadgeStyle}">
+                        ${cfg.badgeText}
+                    </span>
+                </div>
+                <h3 class="font-bold text-xs text-slate-800 line-clamp-1 transition-colors">${p.irdms}</h3>
+                <div class="mt-1.5 flex justify-between items-center text-[10px] text-slate-500">
+                    <span class="line-clamp-1 pr-2"><i class="fa-solid fa-location-dot ${cfg.cardPinColor} mr-1"></i>${p.nama_stasiun}</span>
+                    <span class="${cfg.cardLinkColor} font-semibold hover:underline flex-shrink-0">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            `;
+
+            card.onclick = (e) => {
+                if (e) {
+                    e.stopPropagation();
+                    if (e.preventDefault) e.preventDefault();
+                }
+                document.activeElement?.blur();
+                if (!map.hasLayer(cfg.targetLayer)) map.addLayer(cfg.targetLayer);
+                map.flyTo([lat, lng], 13, { duration: 0.8, easeLinearity: 0.25 });
+                setTimeout(() => {
+                    marker.openPopup();
+                    window.scrollTo(0, 0);
+                }, 450);
+            };
+
+            return card;
+        }
+
         function renderData() {
-            irdmsLayer.clearLayers();
+            aktifLayer.clearLayers();
+            nonAktifLayer.clearLayers();
+            potensiLayer.clearLayers();
             activeItems = [];
             const listContainer = document.getElementById('station-list');
             listContainer.innerHTML = '';
@@ -477,22 +715,30 @@
             if (!rawGeoJSONData || !rawGeoJSONData.features) return;
 
             const searchValue = document.getElementById('search-input').value.toLowerCase();
+            const statusValue = document.getElementById('status-filter').value;
+
+            const totalAktif = rawGeoJSONData.features.filter(f => f.properties.status === 'aktif').length;
+            const totalNonAktif = rawGeoJSONData.features.filter(f => f.properties.status === 'nonaktif').length;
+            const totalPotensi = rawGeoJSONData.features.filter(f => f.properties.status === 'potensi').length;
+
+            document.getElementById('stat-aktif').innerText = totalAktif;
+            document.getElementById('stat-nonaktif').innerText = totalNonAktif;
+            document.getElementById('stat-potensi').innerText = totalPotensi;
 
             const filteredFeatures = rawGeoJSONData.features.filter(feature => {
                 const p = feature.properties;
-                return (p.nama_stasiun || '').toLowerCase().includes(searchValue) ||
-                       (p.irdms || '').toLowerCase().includes(searchValue) ||
-                       (p.alamat || '').toLowerCase().includes(searchValue);
+                const matchSearch = (p.nama_stasiun || '').toLowerCase().includes(searchValue) ||
+                                    (p.irdms || '').toLowerCase().includes(searchValue) ||
+                                    (p.alamat || '').toLowerCase().includes(searchValue);
+                let matchStatus = true;
+                if (statusValue === 'terpasang_all') {
+                    matchStatus = p.status === 'aktif' || p.status === 'nonaktif';
+                } else if (statusValue !== 'all') {
+                    matchStatus = p.status === statusValue;
+                }
+                return matchSearch && matchStatus;
             });
 
-            // Urut A-Z berdasarkan nama I-RDMS
-            filteredFeatures.sort((a, b) => {
-                const nameA = (a.properties.irdms || '').toLowerCase();
-                const nameB = (b.properties.irdms || '').toLowerCase();
-                return nameA.localeCompare(nameB, 'id');
-            });
-
-            document.getElementById('stat-total-stations').innerText = rawGeoJSONData.features.length;
             document.getElementById('stat-showing-count').innerText = `${filteredFeatures.length} Titik`;
 
             if (filteredFeatures.length === 0) {
@@ -505,109 +751,48 @@
                 return;
             }
 
-            filteredFeatures.forEach(feature => {
-                const p = feature.properties;
-                const lat = feature.geometry.coordinates[1];
-                const lng = feature.geometry.coordinates[0];
-                const formattedCoords = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            const terpasangFeatures = filteredFeatures
+                .filter(f => f.properties.status === 'aktif' || f.properties.status === 'nonaktif')
+                .sort((a, b) => (a.properties.irdms || '').localeCompare((b.properties.irdms || ''), 'id'));
 
-                const markerIcon = L.divIcon({
-                    className: 'irdms-div-icon',
-                    html: `
-                        <div class="irdms-marker-wrap">
-                            <svg class="hex-svg" viewBox="0 0 24 24">
-                                <polygon points="22,12 17,20.66 7,20.66 2,12 7,3.34 17,3.34" fill="#f59e0b" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
-                            </svg>
-                            <div class="irdms-unit-label">${p.irdms}</div>
-                        </div>
-                    `,
-                    iconSize: [22, 22],
-                    iconAnchor: [11, 11],
-                    popupAnchor: [0, -12]
-                });
+            const potensiFeatures = filteredFeatures
+                .filter(f => f.properties.status === 'potensi')
+                .sort((a, b) => (a.properties.irdms || '').localeCompare((b.properties.irdms || ''), 'id'));
 
-                const marker = L.marker([lat, lng], {
-                    icon: markerIcon,
-                    riseOnHover: true
-                });
-
-                const popupContent = `
-                    <div class="bg-white">
-                        <div class="bg-slate-900 text-white p-3 border-b border-slate-800">
-                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-1">
-                                <i class="fa-solid fa-location-dot mr-1"></i> Sebaran Lokasi I-RDMS
-                            </span>
-                            <h4 class="font-bold text-xs text-amber-400 leading-snug">${p.irdms}</h4>
-                        </div>
-                        <div class="p-3 text-xs space-y-1.5 text-slate-700">
-                            <div class="flex items-start gap-2">
-                                <i class="fa-solid fa-building text-slate-400 mt-0.5"></i>
-                                <span><b>Stasiun:</b> ${p.nama_stasiun}</span>
-                            </div>
-                            <div class="flex items-start gap-2">
-                                <i class="fa-solid fa-map-location-dot text-slate-400 mt-0.5"></i>
-                                <span><b>Alamat:</b> ${p.alamat}</span>
-                            </div>
-                            <div class="flex items-start gap-2 pt-1 border-t border-slate-100">
-                                <i class="fa-solid fa-crosshairs text-amber-500 mt-0.5"></i>
-                                <span><b>Koordinat:</b> <span class="font-mono text-[11px] text-slate-600">${formattedCoords}</span></span>
-                            </div>
-                        </div>
-                    </div>
+            if (terpasangFeatures.length > 0) {
+                const sectionHeader = document.createElement('div');
+                sectionHeader.className = 'px-3 py-1.5 bg-slate-800 text-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-between sticky top-0 z-10';
+                sectionHeader.innerHTML = `
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-blue-400 inline-block"></span>
+                        <span class="w-2 h-2 rounded-full bg-slate-400 inline-block -ml-0.5"></span>
+                        I-RDMS Terpasang
+                    </span>
+                    <span class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded text-[9px]">${terpasangFeatures.length} Lokasi</span>
                 `;
+                listContainer.appendChild(sectionHeader);
 
-                marker.bindPopup(popupContent, { autoPan: false });
-                
-                marker.on('click', function(e) {
-                    if (e.originalEvent) {
-                        e.originalEvent.stopPropagation();
-                        if (e.originalEvent.preventDefault) e.originalEvent.preventDefault();
-                    }
-                    document.activeElement?.blur();
-                    window.scrollTo(0, 0);
+                terpasangFeatures.forEach(feature => {
+                    listContainer.appendChild(createFeatureElements(feature));
                 });
+            }
 
-                marker.addTo(irdmsLayer);
-                activeItems.push({
-                    marker: marker,
-                    lat: lat,
-                    lng: lng,
-                    name: p.irdms
-                });
-
-                // Card daftar di sidebar kiri
-                const card = document.createElement('div');
-                card.className = 'p-3 hover:bg-slate-50 cursor-pointer transition-colors border-l-4 border-amber-500';
-
-                card.innerHTML = `
-                    <div class="flex justify-between items-center mb-1">
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-                            Lokasi I-RDMS
-                        </span>
-                    </div>
-                    <h3 class="font-bold text-xs text-slate-800 line-clamp-1 hover:text-amber-600 transition-colors">${p.irdms}</h3>
-                    <div class="mt-1.5 flex justify-between items-center text-[10px] text-slate-500">
-                        <span class="line-clamp-1 pr-2"><i class="fa-solid fa-location-dot text-amber-500 mr-1"></i>${p.nama_stasiun}</span>
-                        <span class="text-amber-600 font-semibold hover:underline flex-shrink-0">Fokus Lokasi <i class="fa-solid fa-arrow-right"></i></span>
-                    </div>
+            if (potensiFeatures.length > 0) {
+                const sectionHeader = document.createElement('div');
+                sectionHeader.className = 'px-3 py-1.5 bg-amber-950 text-amber-200 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between sticky top-0 z-10';
+                sectionHeader.innerHTML = `
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                        Potensi Lokasi I-RDMS
+                    </span>
+                    <span class="bg-amber-900/80 text-amber-100 px-1.5 py-0.5 rounded text-[9px]">${potensiFeatures.length} Lokasi</span>
                 `;
+                listContainer.appendChild(sectionHeader);
 
-                card.onclick = (e) => {
-                    if (e) {
-                        e.stopPropagation();
-                        if (e.preventDefault) e.preventDefault();
-                    }
-                    document.activeElement?.blur();
-                    if (!map.hasLayer(irdmsLayer)) map.addLayer(irdmsLayer);
-                    map.flyTo([lat, lng], 13, { duration: 0.8, easeLinearity: 0.25 });
-                    setTimeout(() => {
-                        marker.openPopup();
-                        window.scrollTo(0, 0);
-                    }, 450);
-                };
-
-                listContainer.appendChild(card);
-            });
+                potensiFeatures.forEach(feature => {
+                    listContainer.appendChild(createFeatureElements(feature));
+                });
+            }
 
             updateLabelsForNonClusteredPoints();
         }
